@@ -4,13 +4,13 @@ require('dotenv').config();
 const pool = require('./config/db');
 const authRoutes = require('./rutas/auth.routes');
 const clubesRoutes = require('./rutas/clubes.routes');
+const librosRoutes = require('./rutas/libros.routes');
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 
-// Rutas
 app.use('/api/auth', authRoutes);
 
 app.get('/api/health', async (req, res) => {
@@ -24,6 +24,8 @@ app.get('/api/health', async (req, res) => {
 });
 
 app.use('/api/clubes', clubesRoutes);
+
+app.use('/api/libros', librosRoutes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
