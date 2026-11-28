@@ -3,6 +3,7 @@ const cors = require('cors');
 require('dotenv').config();
 const pool = require('./config/db');
 const authRoutes = require('./rutas/auth.routes');
+const clubesRoutes = require('./rutas/clubes.routes');
 
 const app = express();
 
@@ -21,6 +22,8 @@ app.get('/api/health', async (req, res) => {
     res.status(500).json({ status: 'ERROR', message: 'Fallo al conectar con la base de datos' });
   }
 });
+
+app.use('/api/clubes', clubesRoutes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {

@@ -1,0 +1,180 @@
+const pool = require('../config/db');
+
+const extractClubFields = ({
+  nombre,
+  descripcion = null,
+  normas = null,
+  genero,
+  privacidad = 'publico',
+  google_books_id = null,
+  libro_titulo,
+  libro_autor = null,
+  libro_portada = null,
+  libro_sinopsis = null
+}) => ({
+  nombre,
+  descripcion,
+  normas,
+  genero,
+  privacidad,
+  google_books_id,
+  libro_titulo,
+  libro_autor,
+  libro_portada,
+  libro_sinopsis
+});
+
+
+const checkClubOwnership = async (id, usuario) => {
+  const [existing] = await pool.query('SELECT id_creador FROM Clubes WHERE id_club = ?', [id]);
+  if (existing.length === 0) return { status: 404, message: 'Club no encontrado' };
+  if (existing[0].id_creador !== usuario.id_usuario && usuario.rol !== 'admin') {
+    return { status: 403, message: 'No tienes permiso para modificar este club' };
+  }
+  return null;
+};
+
+
+const getClubes = async (req, res) => {
+  const { genero, busqueda } = req.query;
+
+  try {
+    let query = `
+      SELECT c.*, u.nombre AS creador_nombre,
+        (SELECT COUNT(*) FROM Usuarios_Clubes uc WHERE uc.id_club = c.id_club AND uc.estado = 'activo') AS total_miembros
+      FROM Clubes c
+      JOIN Usuarios u ON c.id_creador = u.id_usuario
+      WHERE 1=1
+    `;
+    const params = [];
+
+    if (genero) {
+      query += ' AND c.genero = ?';
+      params.push(genero);
+    }
+
+    if (busqueda) {
+      query += ' AND (c.nombre LIKE ? OR c.libro_titulo LIKE ? OR c.libro_autor LIKE ?)';
+      const likeTerm = `%${busqueda}%`;
+      params.push(likeTerm, likeTerm, likeTerm);
+    }
+
+    query += ' ORDER BY c.fecha_creacion DESC';
+
+    const [rows] = await pool.query(query, params);
+    res.json(rows);
+  } catch (error) {
+    console.error('Error al listar clubes:', error);
+    res.status(500).json({ message: 'Error interno al obtener los clubes' });
+  }
+};
+
+
+const getClubById = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const [rows] = await pool.query(
+      `SELECT c.*, u.nombre AS creador_nombre,
+        (SELECT COUNT(*) FROM Usuarios_Clubes uc WHERE uc.id_club = c.id_club AND uc.estado = 'activo') AS total_miembros
+       FROM Clubes c
+       JOIN Usuarios u ON c.id_creador = u.id_usuario
+       WHERE c.id_club = ?`,
+      [id]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ message: 'Club no encontrado' });
+    }
+
+    res.json(rows[0]);
+  } catch (error) {
+    console.error('Error al obtener el club:', error);
+    res.status(500).json({ message: 'Error interno al obtener el detalle del club' });
+  }
+};
+
+
+const createClub = async (req, res) => {
+  const data = extractClubFields(req.body);
+  const id_creador = req.usuario.id_usuario;
+
+  if (!data.nombre || !data.genero || !data.libro_titulo) {
+    return res.status(400).json({
+      message: 'El nombre del club, el género y el título del libro son obligatorios'
+    });
+  }
+
+  try {
+    const [result] = await pool.query(
+      `INSERT INTO Clubes 
+        (nombre, descripcion, normas, genero, privacidad, google_books_id, libro_titulo, libro_autor, libro_portada, libro_sinopsis, id_creador)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        data.nombre, data.descripcion, data.normas, data.genero, data.privacidad,
+        data.google_books_id, data.libro_titulo, data.libro_autor, data.libro_portada,
+        data.libro_sinopsis, id_creador
+      ]
+    );
+
+    await pool.query(
+      `INSERT INTO Usuarios_Clubes (id_usuario, id_club, rol_en_club, estado)
+       VALUES (?, ?, 'coordinador', 'activo')`,
+      [id_creador, result.insertId]
+    );
+
+    res.status(201).json({ message: 'Club creado correctamente', id_club: result.insertId });
+  } catch (error) {
+    console.error('Error al crear el club:', error);
+    res.status(500).json({ message: 'Error interno al crear el club' });
+  }
+};
+
+const updateClub = async (req, res) => {
+  const { id } = req.params;
+  const data = extractClubFields(req.body);
+
+  try {
+    const authError = await checkClubOwnership(id, req.usuario);
+    if (authError) return res.status(authError.status).json({ message: authError.message });
+
+    await pool.query(
+      `UPDATE Clubes
+       SET nombre = ?, descripcion = ?, normas = ?, genero = ?, privacidad = ?,
+           libro_titulo = ?, libro_autor = ?, libro_portada = ?, libro_sinopsis = ?
+       WHERE id_club = ?`,
+      [
+        data.nombre, data.descripcion, data.normas, data.genero, data.privacidad,
+        data.libro_titulo, data.libro_autor, data.libro_portada, data.libro_sinopsis, id
+      ]
+    );
+
+    res.json({ message: 'Club actualizado correctamente' });
+  } catch (error) {
+    console.error('Error al actualizar el club:', error);
+    res.status(500).json({ message: 'Error interno al actualizar el club' });
+  }
+};
+
+const deleteClub = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const authError = await checkClubOwnership(id, req.usuario);
+    if (authError) return res.status(authError.status).json({ message: authError.message });
+
+    await pool.query('DELETE FROM Clubes WHERE id_club = ?', [id]);
+    res.json({ message: 'Club eliminado correctamente' });
+  } catch (error) {
+    console.error('Error al eliminar el club:', error);
+    res.status(500).json({ message: 'Error interno al eliminar el club' });
+  }
+};
+
+module.exports = {
+  getClubes,
+  getClubById,
+  createClub,
+  updateClub,
+  deleteClub
+};
