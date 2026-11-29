@@ -5,7 +5,9 @@ const {
   getClubById,
   createClub,
   updateClub,
-  deleteClub
+  deleteClub,
+  unirseClub,
+  salirClub
 } = require('../controladores/clubes.controller');
 const { verifyToken } = require('../middlewares/auth.middleware');
 
@@ -15,5 +17,8 @@ router.get('/:id', getClubById);
 router.post('/', verifyToken, createClub);
 router.put('/:id', verifyToken, updateClub);
 router.delete('/:id', verifyToken, deleteClub);
+
+router.post('/:id/unirse', verifyToken, unirseClub);
+router.delete('/:id/salir', verifyToken, salirClub);
 
 module.exports = router;

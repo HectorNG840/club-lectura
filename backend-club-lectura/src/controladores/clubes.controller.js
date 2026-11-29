@@ -171,10 +171,81 @@ const deleteClub = async (req, res) => {
   }
 };
 
+const unirseClub = async (req, res) => {
+  const { id } = req.params;
+  const id_usuario = req.usuario.id_usuario;
+
+  try {
+    const [clubes] = await pool.query('SELECT privacidad FROM Clubes WHERE id_club = ?', [id]);
+    if (clubes.length === 0) {
+      return res.status(404).json({ message: 'Club no encontrado' });
+    }
+
+    const [membresia] = await pool.query(
+      'SELECT estado FROM Usuarios_Clubes WHERE id_usuario = ? AND id_club = ?',
+      [id_usuario, id]
+    );
+    if (membresia.length > 0) {
+      return res.status(409).json({ message: 'Ya eres miembro o tienes una solicitud pendiente en este club' });
+    }
+
+    const estado = clubes[0].privacidad === 'privado' ? 'pendiente' : 'activo';
+
+    await pool.query(
+      `INSERT INTO Usuarios_Clubes (id_usuario, id_club, rol_en_club, estado)
+       VALUES (?, ?, 'miembro', ?)`,
+      [id_usuario, id, estado]
+    );
+
+    const message = estado === 'pendiente'
+      ? 'Solicitud enviada. Pendiente de aprobación del coordinador'
+      : 'Te has unido al club correctamente';
+
+    res.status(201).json({ message, estado });
+  } catch (error) {
+    console.error('Error al unirse al club:', error);
+    res.status(500).json({ message: 'Error interno al procesar la inscripción' });
+  }
+};
+
+const salirClub = async (req, res) => {
+  const { id } = req.params;
+  const id_usuario = req.usuario.id_usuario;
+
+  try {
+    const [membresia] = await pool.query(
+      'SELECT rol_en_club FROM Usuarios_Clubes WHERE id_usuario = ? AND id_club = ?',
+      [id_usuario, id]
+    );
+
+    if (membresia.length === 0) {
+      return res.status(404).json({ message: 'No perteneces a este club' });
+    }
+
+    if (membresia[0].rol_en_club === 'coordinador') {
+      return res.status(400).json({
+        message: 'El coordinador no puede abandonar el club; debes eliminarlo si deseas cerrarlo'
+      });
+    }
+
+    await pool.query(
+      'DELETE FROM Usuarios_Clubes WHERE id_usuario = ? AND id_club = ?',
+      [id_usuario, id]
+    );
+
+    res.json({ message: 'Has abandonado el club correctamente' });
+  } catch (error) {
+    console.error('Error al salir del club:', error);
+    res.status(500).json({ message: 'Error interno al abandonar el club' });
+  }
+};
+
 module.exports = {
   getClubes,
   getClubById,
   createClub,
   updateClub,
-  deleteClub
+  deleteClub,
+  salirClub,
+  unirseClub
 };
