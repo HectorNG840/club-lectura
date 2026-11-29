@@ -1,0 +1,60 @@
+import { Injectable, inject, signal, computed } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { tap } from 'rxjs';
+
+export interface Usuario {
+  id_usuario: number;
+  nombre: string;
+  email: string;
+  rol: 'lector' | 'coordinador' | 'admin';
+}
+
+export interface AuthResponse {
+  message: string;
+  token: string;
+  usuario: Usuario;
+}
+
+@Injectable({
+  providedIn: 'root'
+})
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = 'http://localhost:3000/api/auth';
+
+  readonly currentUser = signal<Usuario | null>(this.loadUserFromStorage());
+  readonly isLoggedIn = computed(() => this.currentUser() !== null);
+
+  register(data: { nombre: string; email: string; password: string }) {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/register`, data).pipe(
+      tap((res) => this.saveSession(res))
+    );
+  }
+
+  login(data: { email: string; password: string }) {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, data).pipe(
+      tap((res) => this.saveSession(res))
+    );
+  }
+
+  logout() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('usuario');
+    this.currentUser.set(null);
+  }
+
+  getToken(): string | null {
+    return localStorage.getItem('token');
+  }
+
+  private saveSession(res: AuthResponse) {
+    localStorage.setItem('token', res.token);
+    localStorage.setItem('usuario', JSON.stringify(res.usuario));
+    this.currentUser.set(res.usuario);
+  }
+
+  private loadUserFromStorage(): Usuario | null {
+    const raw = localStorage.getItem('usuario');
+    return raw ? JSON.parse(raw) : null;
+  }
+}

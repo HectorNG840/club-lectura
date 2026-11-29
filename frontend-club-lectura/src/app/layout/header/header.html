@@ -16,12 +16,19 @@
       </form>
 
       <div class="c-header__actions">
-        <button type="button" class="c-header__icon-btn" aria-label="Notificaciones">
-          <i class="bi bi-bell"></i>
-        </button>
-        <a routerLink="/login" class="c-header__icon-btn" aria-label="Mi cuenta / Iniciar sesión">
-          <i class="bi bi-person-circle"></i>
-        </a>
+        @if (authService.isLoggedIn()) {
+          <button type="button" class="c-header__icon-btn" aria-label="Notificaciones">
+            <i class="bi bi-bell"></i>
+          </button>
+          <span class="c-header__user">{{ authService.currentUser()?.nombre }}</span>
+          <button type="button" class="c-header__icon-btn" (click)="logout()" aria-label="Cerrar sesión" title="Cerrar sesión">
+            <i class="bi bi-box-arrow-right"></i>
+          </button>
+        } @else {
+          <a routerLink="/login" class="c-header__icon-btn" aria-label="Iniciar sesión" title="Iniciar sesión">
+            <i class="bi bi-person-circle"></i>
+          </a>
+        }
       </div>
     </div>
   </div>
