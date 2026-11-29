@@ -1,1 +1,5 @@
-/* You can add global styles to this file, and also import other style files */
+@use './styles/settings/variables';
+@use './styles/generic/reset';
+@use './styles/elements/base';
+@use './styles/objects/layout';
+@use 'bootstrap-icons/font/bootstrap-icons.css';

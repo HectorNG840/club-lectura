@@ -1,0 +1,37 @@
+<header class="c-header">
+  <div class="c-header__top">
+    <div class="o-container c-header__top-inner">
+      <a routerLink="/" class="c-header__logo" aria-label="Inicio">
+        <span class="c-header__logo-mark">Velum</span>
+      </a>
+
+      <form class="c-header__search" (submit)="$event.preventDefault()">
+        <span class="c-header__search-icon" aria-hidden="true"><i class="bi bi-search c-header__search-icon" aria-hidden="true"></i></span>
+        <input
+          type="search"
+          class="c-header__search-input"
+          placeholder="¿Qué estás buscando?"
+          aria-label="Buscar clubes o libros"
+        />
+      </form>
+
+      <div class="c-header__actions">
+        <button type="button" class="c-header__icon-btn" aria-label="Notificaciones">
+          <i class="bi bi-bell"></i>
+        </button>
+        <a routerLink="/login" class="c-header__icon-btn" aria-label="Mi cuenta / Iniciar sesión">
+          <i class="bi bi-person-circle"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <nav class="c-header__subnav" aria-label="Navegación principal">
+    <div class="o-container c-header__subnav-inner">
+      <a routerLink="/mis-clubes" routerLinkActive="is-active" class="c-header__link">Mis Clubes</a>
+      <a routerLink="/clubes" routerLinkActive="is-active" class="c-header__link">Explorar Clubes</a>
+      <a routerLink="/directorio" routerLinkActive="is-active" class="c-header__link">Directorio de Clubes</a>
+      <a routerLink="/foros" routerLinkActive="is-active" class="c-header__link">Foros Globales</a>
+    </div>
+  </nav>
+</header>

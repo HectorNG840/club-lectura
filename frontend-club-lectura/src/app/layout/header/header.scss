@@ -1,0 +1,94 @@
+.c-header {
+  &__top {
+    background-color: var(--color-primary);
+    color: #fff;
+    padding-block: 0.85rem;
+  }
+
+  &__top-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+
+  &__logo-mark {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.75rem;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: 0.5px;
+  }
+
+  &__search {
+    flex: 1;
+    max-width: 680px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: var(--color-surface);
+    border: 2px solid var(--color-accent);
+    border-radius: var(--radius-sm);
+    padding: 0.4rem 0.75rem;
+  }
+
+  &__search-input {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-size: 0.95rem;
+    color: var(--color-text);
+    background: transparent;
+  }
+
+  &__search-icon {
+    color: var(--color-text);
+    font-size: 1rem;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  &__icon-btn {
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 1.35rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    &:hover {
+      opacity: 0.85;
+    }
+  }
+
+  &__subnav {
+    background-color: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    padding-block: 0.75rem;
+  }
+
+  &__subnav-inner {
+    display: flex;
+    align-items: center;
+    gap: 2.5rem;
+    flex-wrap: wrap;
+  }
+
+  &__link {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--color-text);
+
+    &:hover,
+    &.is-active {
+      color: var(--color-primary);
+    }
+  }
+}

@@ -1,0 +1,46 @@
+.c-footer {
+  background-color: var(--color-primary);
+  color: #fff;
+  padding-block: 2rem;
+  margin-top: auto;
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 2rem;
+    align-items: center;
+  }
+
+  &__socials {
+    display: flex;
+    gap: 1rem;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 50%;
+      font-size: 0.8rem;
+      font-weight: 600;
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.15);
+      }
+    }
+  }
+
+  &__list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+
+    a:hover {
+      text-decoration: underline;
+    }
+  }
+}
