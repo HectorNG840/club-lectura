@@ -3,7 +3,6 @@
   flex-direction: column;
   gap: 3rem;
 
-  /* 1. Hero */
   &__hero {
     display: grid;
     grid-template-columns: 1.35fr 1fr;
@@ -69,7 +68,6 @@
     margin-top: 0.5rem;
   }
 
-  /* Cabeceras de sección */
   &__section {
     display: flex;
     flex-direction: column;
@@ -129,7 +127,6 @@
     gap: 1rem;
   }
 
-  /* 4. Cómo funciona */
   &__steps {
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
@@ -152,47 +149,6 @@
   }
 }
 
-/* Botones reutilizables */
-.c-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.65rem 1.25rem;
-  border-radius: 999px;
-  font-weight: 600;
-  font-size: 0.92rem;
-  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
-
-  &--primary {
-    background-color: var(--color-primary);
-    color: #fff;
-
-    &:hover {
-      background-color: var(--color-primary-hover);
-    }
-  }
-
-  &--accent {
-    background-color: var(--color-surface);
-    color: var(--color-text);
-    border: 2px solid var(--color-accent);
-
-    i {
-      color: var(--color-accent);
-    }
-
-    &:hover {
-      background-color: var(--color-accent);
-      color: #fff;
-
-      i {
-        color: #fff;
-      }
-    }
-  }
-}
-
-/* Tarjeta de género con overlay */
 .c-genre-card {
   position: relative;
   display: block;
@@ -228,86 +184,6 @@
   }
 }
 
-/* Tarjeta de club reciente */
-.c-club-card {
-  display: flex;
-  flex-direction: column;
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.2s, border-color 0.2s;
-
-  &:hover {
-    transform: translateY(-3px);
-    border-color: var(--color-primary);
-  }
-
-  &__cover {
-    height: 160px;
-    background-color: var(--color-surface-alt);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-  }
-
-  &__placeholder {
-    font-size: 2.5rem;
-    color: var(--color-text-muted);
-  }
-
-  &__body {
-    padding: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    flex: 1;
-  }
-
-  &__badge {
-    align-self: flex-start;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--color-primary);
-    background-color: var(--color-primary-soft);
-    padding: 0.2rem 0.6rem;
-    border-radius: 999px;
-  }
-
-  &__title {
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: var(--color-text);
-  }
-
-  &__book {
-    font-size: 0.875rem;
-    color: var(--color-text-muted);
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-  }
-
-  &__meta {
-    margin-top: auto;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--color-border);
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.8rem;
-    color: var(--color-text-muted);
-  }
-}
-
-/* Paso de "Cómo funciona" */
 .c-step {
   text-align: center;
   display: flex;

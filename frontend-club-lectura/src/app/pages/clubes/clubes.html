@@ -1,0 +1,99 @@
+<section class="c-explore">
+  <header class="c-explore__header">
+    <div>
+      <h1 class="c-explore__title">Explorar clubes</h1>
+      <p class="c-explore__subtitle">Descubre comunidades activas o filtra por tu género favorito.</p>
+    </div>
+    <a routerLink="/crear-club" class="c-btn c-btn--accent">
+      <i class="bi bi-plus-circle-fill"></i>
+      <span>Crear club</span>
+    </a>
+  </header>
+
+  <div class="c-explore__filters">
+    <form class="c-explore__search" (ngSubmit)="onBuscar()">
+      <i class="bi bi-search c-explore__search-icon"></i>
+      <input
+        type="search"
+        name="busqueda"
+        [ngModel]="busqueda()"
+        (ngModelChange)="busqueda.set($event)"
+        placeholder="Buscar por nombre del club, libro o autor..."
+        class="c-explore__search-input"
+      />
+      <button type="submit" class="c-btn c-btn--primary">Buscar</button>
+    </form>
+
+    <div class="c-explore__chips">
+      <button
+        type="button"
+        class="c-chip"
+        [class.is-active]="generoActivo() === ''"
+        (click)="seleccionarGenero('')"
+      >
+        Todos
+      </button>
+
+      @for (genero of generos; track genero) {
+        <button
+          type="button"
+          class="c-chip"
+          [class.is-active]="generoActivo() === genero"
+          (click)="seleccionarGenero(genero)"
+        >
+          {{ genero }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (cargando()) {
+    <p class="c-explore__status">Buscando clubes...</p>
+  } @else if (clubes().length === 0) {
+    <div class="c-explore__empty">
+      <i class="bi bi-journal-x"></i>
+      <p>No hemos encontrado clubes con esos filtros.</p>
+      @if (generoActivo() || busqueda()) {
+        <button type="button" class="c-btn c-btn--primary" (click)="limpiarFiltros()">
+          Ver todos los clubes
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="c-explore__grid">
+      @for (club of clubes(); track club.id_club) {
+        <a [routerLink]="['/clubes', club.id_club]" class="c-club-card">
+          <div class="c-club-card__cover">
+            @if (club.libro_portada) {
+              <img [src]="club.libro_portada" [alt]="club.libro_titulo" />
+            } @else {
+              <div class="c-club-card__placeholder">
+                <i class="bi bi-book"></i>
+              </div>
+            }
+          </div>
+
+          <div class="c-club-card__body">
+            <span class="c-club-card__badge">{{ club.genero }}</span>
+            <h2 class="c-club-card__title">{{ club.nombre }}</h2>
+            <p class="c-club-card__book">
+              <i class="bi bi-journal-bookmark"></i> {{ club.libro_titulo }}
+            </p>
+
+            <div class="c-club-card__meta">
+              <span><i class="bi bi-people"></i> {{ club.total_miembros }} miembro(s)</span>
+              <span>
+                <i
+                  class="bi"
+                  [class.bi-globe]="club.privacidad === 'publico'"
+                  [class.bi-lock]="club.privacidad === 'privado'"
+                ></i>
+                {{ club.privacidad === 'publico' ? 'Público' : 'Privado' }}
+              </span>
+            </div>
+          </div>
+        </a>
+      }
+    </div>
+  }
+</section>
