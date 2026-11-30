@@ -1,0 +1,40 @@
+<section class="c-home">
+
+  <div class="c-home__hero">
+    <div class="c-home__hero-media">
+      <img
+        src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1000&q=80"
+        alt="Grupo de personas leyendo y comentando libros"
+        class="c-home__hero-img"
+      />
+    </div>
+
+    <div class="c-home__hero-content">
+      <h1 class="c-home__hero-title">Encuentra tu próxima gran lectura</h1>
+      <a routerLink="/crear-club" class="c-home__cta">
+        <i class="bi bi-plus-circle-fill"></i>
+        <span>Crear un nuevo club</span>
+      </a>
+    </div>
+  </div>
+
+
+  <div class="c-home__genres">
+    <h2 class="c-home__section-title">Géneros</h2>
+
+    <div class="c-home__genres-grid">
+      @for (genero of generos; track genero.nombre) {
+        <a
+          routerLink="/clubes"
+          [queryParams]="{ genero: genero.nombre }"
+          class="c-genre-card"
+        >
+          <div class="c-genre-card__media">
+            <img [src]="genero.imagen" [alt]="genero.nombre" class="c-genre-card__img" />
+          </div>
+          <span class="c-genre-card__label">{{ genero.nombre }}</span>
+        </a>
+      }
+    </div>
+  </div>
+</section>
