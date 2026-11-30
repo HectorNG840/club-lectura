@@ -3,24 +3,37 @@
   <div class="c-home__hero">
     <div class="c-home__hero-media">
       <img
-        src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1000&q=80"
+        src="https://images.pexels.com/photos/35203998/pexels-photo-35203998.jpeg"
         alt="Grupo de personas leyendo y comentando libros"
         class="c-home__hero-img"
       />
     </div>
 
     <div class="c-home__hero-content">
+      <span class="c-home__eyebrow">Comunidad lectora</span>
       <h1 class="c-home__hero-title">Encuentra tu próxima gran lectura</h1>
-      <a routerLink="/crear-club" class="c-home__cta">
-        <i class="bi bi-plus-circle-fill"></i>
-        <span>Crear un nuevo club</span>
-      </a>
+      <p class="c-home__hero-subtitle">
+        Únete a clubes activos, sigue el ritmo por capítulos y comparte teorías con otros lectores.
+      </p>
+
+      <div class="c-home__hero-actions">
+        <a routerLink="/clubes" class="c-btn c-btn--primary">
+          <i class="bi bi-compass"></i>
+          <span>Explorar clubes</span>
+        </a>
+        <a routerLink="/crear-club" class="c-btn c-btn--accent">
+          <i class="bi bi-plus-circle-fill"></i>
+          <span>Crear un nuevo club</span>
+        </a>
+      </div>
     </div>
   </div>
 
 
-  <div class="c-home__genres">
-    <h2 class="c-home__section-title">Géneros</h2>
+  <div class="c-home__section">
+    <div class="c-home__section-header">
+      <h2 class="c-home__section-title">Explora por género</h2>
+    </div>
 
     <div class="c-home__genres-grid">
       @for (genero of generos; track genero.nombre) {
@@ -29,12 +42,88 @@
           [queryParams]="{ genero: genero.nombre }"
           class="c-genre-card"
         >
-          <div class="c-genre-card__media">
-            <img [src]="genero.imagen" [alt]="genero.nombre" class="c-genre-card__img" />
+          <img [src]="genero.imagen" [alt]="genero.nombre" class="c-genre-card__img" />
+          <div class="c-genre-card__overlay">
+            <span class="c-genre-card__label">{{ genero.nombre }}</span>
           </div>
-          <span class="c-genre-card__label">{{ genero.nombre }}</span>
         </a>
       }
+    </div>
+  </div>
+
+
+  <div class="c-home__section">
+    <div class="c-home__section-header">
+      <h2 class="c-home__section-title">Clubes recientes</h2>
+      <a routerLink="/clubes" class="c-home__section-link">
+        Ver todos <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+
+    @if (cargandoClubes()) {
+      <p class="c-home__status">Cargando clubes activos...</p>
+    } @else if (clubesRecientes().length === 0) {
+      <div class="c-home__empty">
+        <p>Todavía no hay clubes creados. ¡Sé el primero en inaugurar Velum!</p>
+        <a routerLink="/crear-club" class="c-btn c-btn--accent">Crear primer club</a>
+      </div>
+    } @else {
+      <div class="c-home__clubs-grid">
+        @for (club of clubesRecientes(); track club.id_club) {
+          <a [routerLink]="['/clubes', club.id_club]" class="c-club-card">
+            <div class="c-club-card__cover">
+              @if (club.libro_portada) {
+                <img [src]="club.libro_portada" [alt]="club.libro_titulo" />
+              } @else {
+                <div class="c-club-card__placeholder">
+                  <i class="bi bi-book"></i>
+                </div>
+              }
+            </div>
+
+            <div class="c-club-card__body">
+              <span class="c-club-card__badge">{{ club.genero }}</span>
+              <h3 class="c-club-card__title">{{ club.nombre }}</h3>
+              <p class="c-club-card__book">
+                <i class="bi bi-journal-bookmark"></i> {{ club.libro_titulo }}
+              </p>
+
+              <div class="c-club-card__meta">
+                <span><i class="bi bi-people"></i> {{ club.total_miembros }} miembro(s)</span>
+                <span>
+                  <i class="bi" [class.bi-globe]="club.privacidad === 'publico'" [class.bi-lock]="club.privacidad === 'privado'"></i>
+                  {{ club.privacidad === 'publico' ? 'Público' : 'Privado' }}
+                </span>
+              </div>
+            </div>
+          </a>
+        }
+      </div>
+    }
+  </div>
+
+
+  <div class="c-home__steps">
+    <h2 class="c-home__steps-title">¿Cómo funciona Velum?</h2>
+
+    <div class="c-home__steps-grid">
+      <div class="c-step">
+        <div class="c-step__icon"><i class="bi bi-search"></i></div>
+        <h3 class="c-step__title">1. Elige tu lectura</h3>
+        <p class="c-step__text">Filtra clubes por género o crea el tuyo buscando cualquier libro en el catálogo.</p>
+      </div>
+
+      <div class="c-step">
+        <div class="c-step__icon"><i class="bi bi-book"></i></div>
+        <h3 class="c-step__title">2. Lee en grupo</h3>
+        <p class="c-step__text">Únete a un club público o privado y sigue el calendario de hitos de lectura.</p>
+      </div>
+
+      <div class="c-step">
+        <div class="c-step__icon"><i class="bi bi-chat-dots"></i></div>
+        <h3 class="c-step__title">3. Comparte y debate</h3>
+        <p class="c-step__text">Comenta teorías, personajes y capítulos sin miedo a los spoilers.</p>
+      </div>
     </div>
   </div>
 </section>
