@@ -1,0 +1,139 @@
+<section class="c-create">
+  <header class="c-create__header">
+    <h1 class="c-create__title">Crear un nuevo club</h1>
+    <p class="c-create__subtitle">
+      Busca el libro que vais a leer en Google Books y configura los detalles de tu comunidad.
+    </p>
+  </header>
+
+  @if (errorMsg()) {
+    <p class="c-create__error">{{ errorMsg() }}</p>
+  }
+
+  <div class="c-create__card">
+    <h2 class="c-create__section-title">1. Elige el libro de lectura</h2>
+
+    @if (libroSeleccionado(); as libro) {
+      <div class="c-selected-book">
+        @if (libro.libro_portada) {
+          <img [src]="libro.libro_portada" [alt]="libro.libro_titulo" class="c-selected-book__cover" />
+        } @else {
+          <div class="c-selected-book__placeholder"><i class="bi bi-book"></i></div>
+        }
+
+        <div class="c-selected-book__info">
+          <h3>{{ libro.libro_titulo }}</h3>
+          <p class="c-selected-book__author">{{ libro.libro_autor }}</p>
+          <p class="c-selected-book__synopsis">{{ libro.libro_sinopsis }}</p>
+        </div>
+
+        <button type="button" class="c-selected-book__remove" (click)="quitarLibro()" title="Cambiar libro">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    } @else {
+      <div class="c-book-search">
+        <input
+          type="search"
+          [ngModel]="queryLibro()"
+          (ngModelChange)="queryLibro.set($event)"
+          (keyup.enter)="buscarLibros()"
+          placeholder="Escribe el título o autor (ej. Dune, El nombre del viento)..."
+          class="c-book-search__input"
+        />
+        <button
+          type="button"
+          class="c-btn c-btn--primary"
+          (click)="buscarLibros()"
+          [disabled]="buscandoLibros() || queryLibro().trim().length < 2"
+        >
+          {{ buscandoLibros() ? 'Buscando...' : 'Buscar libro' }}
+        </button>
+      </div>
+
+      @if (resultadosLibros().length > 0) {
+        <ul class="c-book-results">
+          @for (libro of resultadosLibros(); track libro.google_books_id) {
+            <li class="c-book-results__item" (click)="seleccionarLibro(libro)">
+              @if (libro.libro_portada) {
+                <img [src]="libro.libro_portada" [alt]="libro.libro_titulo" class="c-book-results__thumb" />
+              } @else {
+                <div class="c-book-results__placeholder"><i class="bi bi-book"></i></div>
+              }
+              <div>
+                <strong>{{ libro.libro_titulo }}</strong>
+                <p>{{ libro.libro_autor }}</p>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="c-create__card c-create__form">
+    <h2 class="c-create__section-title">2. Datos del club</h2>
+
+    <div class="c-create__field">
+      <label for="nombre">Nombre del club *</label>
+      <input id="nombre" type="text" formControlName="nombre" placeholder="Ej. Lectores de Ciencia Ficción" />
+    </div>
+
+    <div class="c-create__row">
+      <div class="c-create__field">
+        <label for="genero">Género *</label>
+        <select id="genero" formControlName="genero">
+          <option value="" disabled>Selecciona un género</option>
+          @for (g of generos; track g) {
+            <option [value]="g">{{ g }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="c-create__field">
+        <label for="privacidad">Privacidad *</label>
+        <select id="privacidad" formControlName="privacidad">
+          <option value="publico">Público (acceso directo)</option>
+          <option value="privado">Privado (requiere aprobación)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="c-create__field">
+      <label for="libro_titulo">Título del libro *</label>
+      <input
+        id="libro_titulo"
+        type="text"
+        formControlName="libro_titulo"
+        placeholder="Se rellena automáticamente al elegir arriba (o escríbelo manual)"
+      />
+    </div>
+
+    <div class="c-create__field">
+      <label for="descripcion">Descripción del club</label>
+      <textarea
+        id="descripcion"
+        rows="3"
+        formControlName="descripcion"
+        placeholder="Cuenta de qué va el club, ritmo de lectura, etc."
+      ></textarea>
+    </div>
+
+    <div class="c-create__field">
+      <label for="normas">Normas de convivencia</label>
+      <textarea
+        id="normas"
+        rows="3"
+        formControlName="normas"
+        placeholder="Ej. Avisar siempre de spoilers, respetar las fechas de cada hito..."
+      ></textarea>
+    </div>
+
+    <div class="c-create__actions">
+      <a routerLink="/clubes" class="c-create__cancel">Cancelar</a>
+      <button type="submit" class="c-btn c-btn--primary" [disabled]="form.invalid || enviando()">
+        {{ enviando() ? 'Creando club...' : 'Crear club' }}
+      </button>
+    </div>
+  </form>
+</section>
