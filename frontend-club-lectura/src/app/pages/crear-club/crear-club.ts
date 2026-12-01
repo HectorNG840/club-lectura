@@ -27,9 +27,13 @@ export class CrearClub {
   ];
 
   readonly queryLibro = signal('');
+  readonly autorLibro = signal('');
+  readonly idiomaLibro = signal('es');
   readonly resultadosLibros = signal<LibroGoogle[]>([]);
   readonly buscandoLibros = signal(false);
+  readonly sinResultados = signal(false);
   readonly libroSeleccionado = signal<LibroGoogle | null>(null);
+
 
   // Estado del envío
   readonly enviando = signal(false);
@@ -50,18 +54,29 @@ export class CrearClub {
 
   buscarLibros() {
     const q = this.queryLibro().trim();
-    if (q.length < 2) return;
+    const autor = this.autorLibro().trim();
+
+    if (q.length < 2 && autor.length < 2) return;
 
     this.buscandoLibros.set(true);
-    this.librosService.buscar(q).subscribe({
-      next: (libros) => {
-        this.resultadosLibros.set(libros);
-        this.buscandoLibros.set(false);
-      },
-      error: () => {
-        this.buscandoLibros.set(false);
-      }
-    });
+    this.sinResultados.set(false);
+
+    this.librosService
+      .buscar({
+        q: q || undefined,
+        autor: autor || undefined,
+        idioma: this.idiomaLibro()
+      })
+      .subscribe({
+        next: (libros) => {
+          this.resultadosLibros.set(libros);
+          this.sinResultados.set(libros.length === 0);
+          this.buscandoLibros.set(false);
+        },
+        error: () => {
+          this.buscandoLibros.set(false);
+        }
+      });
   }
 
   seleccionarLibro(libro: LibroGoogle) {

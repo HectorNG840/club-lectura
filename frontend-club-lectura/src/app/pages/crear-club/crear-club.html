@@ -33,23 +33,52 @@
       </div>
     } @else {
       <div class="c-book-search">
-        <input
-          type="search"
-          [ngModel]="queryLibro()"
-          (ngModelChange)="queryLibro.set($event)"
-          (keyup.enter)="buscarLibros()"
-          placeholder="Escribe el título o autor (ej. Dune, El nombre del viento)..."
-          class="c-book-search__input"
-        />
-        <button
-          type="button"
-          class="c-btn c-btn--primary"
-          (click)="buscarLibros()"
-          [disabled]="buscandoLibros() || queryLibro().trim().length < 2"
-        >
-          {{ buscandoLibros() ? 'Buscando...' : 'Buscar libro' }}
-        </button>
+        <div class="c-book-search__row">
+          <input
+            type="search"
+            [ngModel]="queryLibro()"
+            (ngModelChange)="queryLibro.set($event)"
+            (keyup.enter)="buscarLibros()"
+            placeholder="Título o ISBN (ej. Dune, 9788466353779)..."
+            class="c-book-search__input"
+          />
+
+          <input
+            type="text"
+            [ngModel]="autorLibro()"
+            (ngModelChange)="autorLibro.set($event)"
+            (keyup.enter)="buscarLibros()"
+            placeholder="Autor (opcional)"
+            class="c-book-search__input c-book-search__input--author"
+          />
+
+          <select
+            [ngModel]="idiomaLibro()"
+            (ngModelChange)="idiomaLibro.set($event)"
+            class="c-book-search__select"
+            aria-label="Idioma del libro"
+          >
+            <option value="es">Español</option>
+            <option value="en">Inglés</option>
+            <option value="todos">Todos</option>
+          </select>
+
+          <button
+            type="button"
+            class="c-btn c-btn--primary"
+            (click)="buscarLibros()"
+            [disabled]="buscandoLibros() || (queryLibro().trim().length < 2 && autorLibro().trim().length < 2)"
+          >
+            {{ buscandoLibros() ? 'Buscando...' : 'Buscar' }}
+          </button>
+        </div>
       </div>
+
+      @if (sinResultados()) {
+        <p class="c-book-results__empty">
+          No encontramos coincidencias. Prueba cambiando el idioma a «Todos» o escribe el título manualmente abajo.
+        </p>
+      }
 
       @if (resultadosLibros().length > 0) {
         <ul class="c-book-results">
@@ -60,9 +89,20 @@
               } @else {
                 <div class="c-book-results__placeholder"><i class="bi bi-book"></i></div>
               }
-              <div>
+              <div class="c-book-results__info">
                 <strong>{{ libro.libro_titulo }}</strong>
                 <p>{{ libro.libro_autor }}</p>
+                <div class="c-book-results__meta">
+                  @if (libro.anio_publicacion) {
+                    <span>{{ libro.anio_publicacion }}</span>
+                  }
+                  @if (libro.editorial) {
+                    <span>{{ libro.editorial }}</span>
+                  }
+                  @if (libro.paginas) {
+                    <span>{{ libro.paginas }} págs.</span>
+                  }
+                </div>
               </div>
             </li>
           }
