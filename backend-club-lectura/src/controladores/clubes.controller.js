@@ -240,6 +240,27 @@ const salirClub = async (req, res) => {
   }
 };
 
+const getMisClubes = async (req, res) => {
+  const idUsuario = req.usuario.id_usuario;
+
+  try {
+    const [rows] = await pool.query(
+      `SELECT c.*, u.nombre AS creador_nombre,
+              (SELECT COUNT(*) FROM usuarios_clubes uc WHERE uc.id_club = c.id_club) AS total_miembros
+       FROM clubes c
+       JOIN usuarios u ON c.id_creador = u.id_usuario
+       WHERE c.id_creador = ?
+          OR c.id_club IN (SELECT id_club FROM usuarios_clubes WHERE id_usuario = ?)
+       ORDER BY c.fecha_creacion DESC`,
+      [idUsuario, idUsuario]
+    );
+    return res.json(rows);
+  } catch (error) {
+    console.error('Error al obtener mis clubes:', error);
+    return res.status(500).json({ message: 'Error al cargar tus clubes' });
+  }
+};
+
 module.exports = {
   getClubes,
   getClubById,
@@ -247,5 +268,6 @@ module.exports = {
   updateClub,
   deleteClub,
   salirClub,
-  unirseClub
+  unirseClub,
+  getMisClubes
 };

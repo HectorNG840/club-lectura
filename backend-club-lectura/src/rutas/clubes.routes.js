@@ -7,12 +7,14 @@ const {
   updateClub,
   deleteClub,
   unirseClub,
-  salirClub
+  salirClub,
+  getMisClubes
 } = require('../controladores/clubes.controller');
 const { verifyToken } = require('../middlewares/auth.middleware');
 const { getHitos, createHito, getMensajes, createMensaje } = require('../controladores/hitosForo.controller');
 
 router.get('/', getClubes);
+router.get('/mis-clubes', verifyToken, getMisClubes);
 router.get('/:id', getClubById);
 
 router.post('/', verifyToken, createClub);
@@ -26,5 +28,6 @@ router.get('/:id/hitos', getHitos);
 router.post('/:id/hitos', verifyToken, createHito);
 router.get('/:id/mensajes', getMensajes);
 router.post('/:id/mensajes', verifyToken, createMensaje);
+
 
 module.exports = router;

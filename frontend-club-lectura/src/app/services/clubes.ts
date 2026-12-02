@@ -83,4 +83,8 @@ export class ClubesService {
   createMensaje(idClub: number, contenido: string) {
     return this.http.post<MensajeForo>(`${this.apiUrl}/${idClub}/mensajes`, { contenido });
   }
+
+  getMisClubes() {
+    return this.http.get<Club[]>(`${this.apiUrl}/mis-clubes`);
+  }
 }

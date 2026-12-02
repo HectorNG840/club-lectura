@@ -1,0 +1,49 @@
+<section class="c-my-clubs">
+  <header class="c-my-clubs__header">
+    <div>
+      <h1 class="c-my-clubs__title">Mis Clubes</h1>
+      <p class="c-my-clubs__subtitle">Los clubes que coordinas y en los que participas actualmente.</p>
+    </div>
+    <a routerLink="/crear-club" class="c-btn c-btn--primary">
+      <i class="bi bi-plus-lg"></i> Crear club
+    </a>
+  </header>
+
+  @if (cargando()) {
+    <p class="c-my-clubs__status">Cargando tus clubes...</p>
+  } @else if (errorMsg()) {
+    <p class="c-my-clubs__error">{{ errorMsg() }}</p>
+  } @else if (clubes().length === 0) {
+    <div class="c-my-clubs__empty">
+      <p>Todavía no formas parte de ningún club de lectura.</p>
+      <a routerLink="/clubes" class="c-btn c-btn--primary">Explorar clubes</a>
+    </div>
+  } @else {
+    <div class="c-my-clubs__grid">
+      @for (club of clubes(); track club.id_club) {
+        <a [routerLink]="['/clubes', club.id_club]" class="c-club-card">
+          <div class="c-club-card__cover">
+            @if (club.libro_portada) {
+              <img [src]="club.libro_portada" [alt]="club.libro_titulo" />
+            } @else {
+              <div class="c-club-card__placeholder"><i class="bi bi-book"></i></div>
+            }
+          </div>
+
+          <div class="c-club-card__body">
+            <span class="c-club-card__badge">{{ club.genero }}</span>
+            <h2 class="c-club-card__title">{{ club.nombre }}</h2>
+            <p class="c-club-card__book"><i class="bi bi-book"></i> {{ club.libro_titulo }}</p>
+            <div class="c-club-card__meta">
+              <span><i class="bi bi-people"></i> {{ club.total_miembros }} miembro(s)</span>
+              <span>
+                <i class="bi" [class.bi-globe]="club.privacidad === 'publico'" [class.bi-lock]="club.privacidad === 'privado'"></i>
+                {{ club.privacidad === 'publico' ? 'Público' : 'Privado' }}
+              </span>
+            </div>
+          </div>
+        </a>
+      }
+    </div>
+  }
+</section>
