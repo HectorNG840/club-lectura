@@ -5,13 +5,16 @@
         <span class="c-header__logo-mark">Velum</span>
       </a>
 
-      <form class="c-header__search" (submit)="$event.preventDefault()">
+
+      <form class="c-header__search" (ngSubmit)="buscarDesdeHeader()">
         <span class="c-header__search-icon" aria-hidden="true"><i class="bi bi-search c-header__search-icon" aria-hidden="true"></i></span>
         <input
           type="search"
-          class="c-header__search-input"
+          name="busquedaHeader"
+          [ngModel]="busquedaHeader()"
+          (ngModelChange)="busquedaHeader.set($event)"
           placeholder="¿Qué estás buscando?"
-          aria-label="Buscar clubes o libros"
+          class="c-header__search-input"
         />
       </form>
 
