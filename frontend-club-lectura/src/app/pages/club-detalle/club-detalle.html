@@ -1,0 +1,276 @@
+<section class="c-detail">
+  <a routerLink="/clubes" class="c-detail__back">
+    <i class="bi bi-arrow-left"></i> Volver a explorar clubes
+  </a>
+
+  @if (cargando()) {
+    <p class="c-detail__status">Cargando información del club...</p>
+  } @else if (club(); as c) {
+    @if (feedbackMsg()) {
+      <p class="c-detail__alert c-detail__alert--success">{{ feedbackMsg() }}</p>
+    }
+
+    @if (errorMsg()) {
+      <p class="c-detail__alert c-detail__alert--error">{{ errorMsg() }}</p>
+    }
+
+    <div class="c-detail__hero">
+      <div class="c-detail__cover">
+        @if (c.libro_portada) {
+          <img [src]="c.libro_portada" [alt]="c.libro_titulo" />
+        } @else {
+          <div class="c-detail__placeholder"><i class="bi bi-book"></i></div>
+        }
+      </div>
+
+      <div class="c-detail__info">
+        <div class="c-detail__badges">
+          <span class="c-club-card__badge">{{ c.genero }}</span>
+          <span class="c-detail__privacy">
+            <i
+              class="bi"
+              [class.bi-globe]="c.privacidad === 'publico'"
+              [class.bi-lock]="c.privacidad === 'privado'"
+            ></i>
+            {{ c.privacidad === 'publico' ? 'Público' : 'Privado' }}
+          </span>
+        </div>
+
+        <h1 class="c-detail__title">{{ c.nombre }}</h1>
+
+        <p class="c-detail__book">
+          <strong>Lectura actual:</strong> {{ c.libro_titulo }}
+          @if (c.libro_autor) {
+            <span>— {{ c.libro_autor }}</span>
+          }
+        </p>
+
+        <div class="c-detail__meta">
+          <span><i class="bi bi-people"></i> {{ c.total_miembros }} miembro(s)</span>
+          @if (c.creador_nombre) {
+            <span><i class="bi bi-person"></i> Creado por {{ c.creador_nombre }}</span>
+          }
+        </div>
+
+        <div class="c-detail__actions">
+          @if (!authService.isLoggedIn()) {
+            <a routerLink="/login" class="c-btn c-btn--primary">
+              <i class="bi bi-box-arrow-in-right"></i> Inicia sesión para unirte
+            </a>
+          } @else if (esCreador()) {
+            <span class="c-detail__creator-tag">
+              <i class="bi bi-star-fill"></i> Eres el coordinador de este club
+            </span>
+            <button
+              type="button"
+              class="c-detail__btn-danger"
+              (click)="eliminar()"
+              [disabled]="procesando()"
+            >
+              <i class="bi bi-trash"></i> Eliminar club
+            </button>
+          } @else {
+            @if (!esMiembro()) {
+              <button
+                type="button"
+                class="c-btn c-btn--primary"
+                (click)="unirse()"
+                [disabled]="procesando()"
+              >
+                <i class="bi bi-person-plus"></i>
+                {{ c.privacidad === 'publico' ? 'Unirme al club' : 'Solicitar acceso' }}
+              </button>
+            }
+            <button
+              type="button"
+              class="c-detail__btn-outline"
+              (click)="salir()"
+              [disabled]="procesando()"
+            >
+              <i class="bi bi-box-arrow-left"></i> Salir del club
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <nav class="c-tabs" aria-label="Secciones del club">
+      <button
+        type="button"
+        class="c-tabs__btn"
+        [class.is-active]="tabActiva() === 'lectura'"
+        (click)="cambiarTab('lectura')"
+      >
+        <i class="bi bi-book"></i> Lectura
+      </button>
+
+      <button
+        type="button"
+        class="c-tabs__btn"
+        [class.is-active]="tabActiva() === 'hitos'"
+        (click)="cambiarTab('hitos')"
+      >
+        <i class="bi bi-calendar-event"></i> Hitos ({{ hitos().length }})
+      </button>
+
+      <button
+        type="button"
+        class="c-tabs__btn"
+        [class.is-active]="tabActiva() === 'foro'"
+        (click)="cambiarTab('foro')"
+      >
+        <i class="bi bi-chat-left-text"></i> Foro ({{ mensajes().length }})
+      </button>
+    </nav>
+
+
+    @if (tabActiva() === 'lectura') {
+      <div class="c-detail__grid">
+        <div class="c-detail__card">
+          <h2 class="c-detail__section-title">Sobre el club</h2>
+          <p class="c-detail__text">
+            {{ c.descripcion || 'El coordinador todavía no ha añadido una descripción.' }}
+          </p>
+
+          <h2 class="c-detail__section-title c-detail__section-title--spaced">Normas de convivencia</h2>
+          <p class="c-detail__text">
+            {{ c.normas || 'Respeto entre miembros y avisar siempre antes de comentar spoilers.' }}
+          </p>
+        </div>
+
+        <div class="c-detail__card">
+          <h2 class="c-detail__section-title">Sinopsis del libro</h2>
+          <p class="c-detail__text">
+            {{ c.libro_sinopsis || 'No hay sinopsis disponible para esta edición.' }}
+          </p>
+        </div>
+      </div>
+    }
+
+
+    @if (tabActiva() === 'hitos') {
+      <div class="c-detail__card">
+        <div class="c-panel-header">
+          <h2 class="c-detail__section-title">Planificación e Hitos del Club</h2>
+          @if (esCreador()) {
+            <button
+              type="button"
+              class="c-btn c-btn--accent"
+              (click)="mostrarFormHito.set(!mostrarFormHito())"
+            >
+              <i class="bi bi-plus-lg"></i> Nuevo Hito
+            </button>
+          }
+        </div>
+
+        @if (mostrarFormHito()) {
+          <form class="c-inline-form" (ngSubmit)="agregarHito()">
+            <div class="c-inline-form__row">
+              <input
+                type="text"
+                name="hitoTitulo"
+                [ngModel]="nuevoHitoTitulo()"
+                (ngModelChange)="nuevoHitoTitulo.set($event)"
+                placeholder="Ej. Debate: Capítulos 1 al 5"
+                required
+              />
+              <input
+                type="date"
+                name="hitoFecha"
+                [min]="fechaMinima"
+                [ngModel]="nuevoHitoFecha()"
+                (ngModelChange)="nuevoHitoFecha.set($event)"
+                required
+              />
+            </div>
+            <textarea
+              name="hitoDesc"
+              rows="2"
+              [ngModel]="nuevoHitoDesc()"
+              (ngModelChange)="nuevoHitoDesc.set($event)"
+              placeholder="Descripción breve del hito..."
+            ></textarea>
+            <div class="c-inline-form__actions">
+              <button type="button" class="c-detail__btn-outline" (click)="mostrarFormHito.set(false)">
+                Cancelar
+              </button>
+              <button type="submit" class="c-btn c-btn--primary">Guardar hito</button>
+            </div>
+            @if (errorHito()) {
+              <p class="c-detail__alert c-detail__alert--error">{{ errorHito() }}</p>
+            }
+          </form>
+        }
+
+        @if (hitos().length === 0) {
+          <p class="c-empty-tab">Todavía no hay hitos programados para este club.</p>
+        } @else {
+          <div class="c-timeline">
+            @for (hito of hitos(); track hito.id_hito) {
+              <div class="c-timeline__item">
+                <span class="c-timeline__dot">
+                  <i class="bi bi-check-lg"></i>
+                </span>
+                <div class="c-timeline__card">
+                  <span class="c-timeline__date">{{ formatearFecha(hito.fecha_objetivo) }}</span>
+                  <h3 class="c-timeline__title">{{ hito.titulo }}</h3>
+                  @if (hito.descripcion) {
+                    <p class="c-timeline__desc">{{ hito.descripcion }}</p>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+
+
+    @if (tabActiva() === 'foro') {
+      <div class="c-detail__card">
+        <h2 class="c-detail__section-title">Foro del club</h2>
+
+        @if (authService.isLoggedIn()) {
+          <form class="c-inline-form" (ngSubmit)="publicarMensaje()">
+            <textarea
+              name="nuevoMensaje"
+              rows="3"
+              [ngModel]="nuevoMensaje()"
+              (ngModelChange)="nuevoMensaje.set($event)"
+              placeholder="Comparte tus impresiones, teorías o dudas sobre la lectura..."
+            ></textarea>
+            <div class="c-inline-form__actions">
+              <button
+                type="submit"
+                class="c-btn c-btn--primary"
+                [disabled]="!nuevoMensaje().trim()"
+              >
+                <i class="bi bi-send"></i> Publicar comentario
+              </button>
+            </div>
+          </form>
+        } @else {
+          <p class="c-empty-tab">Inicia sesión para participar en el foro del club.</p>
+        }
+
+        @if (mensajes().length === 0) {
+          <p class="c-empty-tab">Aún no hay comentarios. ¡Abre el debate!</p>
+        } @else {
+          <div class="c-forum-list">
+            @for (msg of mensajes(); track msg.id_mensaje) {
+              <article class="c-forum-item">
+                <header class="c-forum-item__header">
+                  <strong>{{ msg.autor }}</strong>
+                  <span>{{ msg.fecha }}</span>
+                </header>
+                <p class="c-forum-item__body">{{ msg.contenido }}</p>
+              </article>
+            }
+          </div>
+        }
+      </div>
+    }
+  } @else {
+    <p class="c-detail__alert c-detail__alert--error">{{ errorMsg() }}</p>
+  }
+</section>

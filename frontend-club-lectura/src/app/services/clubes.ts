@@ -18,6 +18,20 @@ export interface Club {
   total_miembros: number;
   fecha_creacion: string;
 }
+export interface Hito {
+  id_hito: number;
+  titulo: string;
+  descripcion: string;
+  fecha_objetivo: string;
+}
+
+export interface MensajeForo {
+  id_mensaje: number;
+  autor: string;
+  contenido: string;
+  fecha: string;
+  es_importante?: number;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -48,5 +62,25 @@ export class ClubesService {
 
   salirClub(id: number) {
     return this.http.delete<{ message: string }>(`${this.apiUrl}/${id}/salir`);
+  }
+
+  deleteClub(id: number) {
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/${id}`);
+  }
+  
+  getHitos(idClub: number) {
+    return this.http.get<Hito[]>(`${this.apiUrl}/${idClub}/hitos`);
+  }
+
+  createHito(idClub: number, hito: { titulo: string; descripcion: string; fecha_objetivo: string }) {
+    return this.http.post<Hito>(`${this.apiUrl}/${idClub}/hitos`, hito);
+  }
+
+  getMensajes(idClub: number) {
+    return this.http.get<MensajeForo[]>(`${this.apiUrl}/${idClub}/mensajes`);
+  }
+
+  createMensaje(idClub: number, contenido: string) {
+    return this.http.post<MensajeForo>(`${this.apiUrl}/${idClub}/mensajes`, { contenido });
   }
 }
