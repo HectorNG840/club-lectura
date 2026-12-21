@@ -246,11 +246,11 @@ const getMisClubes = async (req, res) => {
   try {
     const [rows] = await pool.query(
       `SELECT c.*, u.nombre AS creador_nombre,
-              (SELECT COUNT(*) FROM usuarios_clubes uc WHERE uc.id_club = c.id_club) AS total_miembros
-       FROM clubes c
-       JOIN usuarios u ON c.id_creador = u.id_usuario
+              (SELECT COUNT(*) FROM Usuarios_Clubes uc WHERE uc.id_club = c.id_club) AS total_miembros
+       FROM Clubes c
+       JOIN Usuarios u ON c.id_creador = u.id_usuario
        WHERE c.id_creador = ?
-          OR c.id_club IN (SELECT id_club FROM usuarios_clubes WHERE id_usuario = ?)
+          OR c.id_club IN (SELECT id_club FROM Usuarios_Clubes WHERE id_usuario = ?)
        ORDER BY c.fecha_creacion DESC`,
       [idUsuario, idUsuario]
     );

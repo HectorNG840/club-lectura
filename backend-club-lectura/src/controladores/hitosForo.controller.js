@@ -27,7 +27,7 @@ const createHito = async (req, res) => {
   }
 
   try {
-    const [clubes] = await pool.query('SELECT id_creador FROM clubes WHERE id_club = ?', [idClub]);
+    const [clubes] = await pool.query('SELECT id_creador FROM Clubes WHERE id_club = ?', [idClub]);
     if (clubes.length === 0) {
       return res.status(404).json({ message: 'Club no encontrado.' });
     }
@@ -91,7 +91,7 @@ const createMensaje = async (req, res) => {
               DATE_FORMAT(m.fecha_publicacion, "%d/%m/%Y %H:%i") AS fecha,
               u.nombre AS autor
        FROM mensajes_foro m
-       JOIN usuarios u ON m.id_usuario = u.id_usuario
+       JOIN Usuarios u ON m.id_usuario = u.id_usuario
        WHERE m.id_mensaje = ?`,
       [result.insertId]
     );

@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { environment } from '../../environments/environment';
 
 export interface LibroGoogle {
   google_books_id: string;
@@ -27,7 +28,7 @@ export interface FiltrosLibro {
 })
 export class LibrosService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:3000/api/libros';
+  private readonly apiUrl = `${environment.apiUrl}/clubes`;
 
   buscar(filtros: FiltrosLibro) {
     let params = new HttpParams();

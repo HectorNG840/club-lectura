@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { environment } from '../../environments/environment';
 
 export interface Club {
   id_club: number;
@@ -38,7 +39,7 @@ export interface MensajeForo {
 })
 export class ClubesService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:3000/api/clubes';
+  private readonly apiUrl = `${environment.apiUrl}/clubes`;
 
   getClubes(filtros?: { genero?: string; busqueda?: string }) {
     let params = new HttpParams();

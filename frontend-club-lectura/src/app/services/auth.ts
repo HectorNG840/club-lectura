@@ -1,6 +1,8 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { tap } from 'rxjs';
+import { environment } from '../../environments/environment';
+
 
 export interface Usuario {
   id_usuario: number;
@@ -20,7 +22,7 @@ export interface AuthResponse {
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:3000/api/auth';
+  private readonly apiUrl = `${environment.apiUrl}/clubes`;
 
   readonly currentUser = signal<Usuario | null>(this.loadUserFromStorage());
   readonly isLoggedIn = computed(() => this.currentUser() !== null);
