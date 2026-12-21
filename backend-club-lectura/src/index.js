@@ -5,6 +5,7 @@ const pool = require('./config/db');
 const authRoutes = require('./rutas/auth.routes');
 const clubesRoutes = require('./rutas/clubes.routes');
 const librosRoutes = require('./rutas/libros.routes');
+const adminRoutes = require('./rutas/admin.routes');
 
 const app = express();
 
@@ -26,6 +27,8 @@ app.get('/api/health', async (req, res) => {
 app.use('/api/clubes', clubesRoutes);
 
 app.use('/api/libros', librosRoutes);
+
+app.use('/api/admin', adminRoutes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
