@@ -22,7 +22,7 @@ export interface AuthResponse {
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = `${environment.apiUrl}/clubes`;
+  private readonly apiUrl = `${environment.apiUrl}/auth`;
 
   readonly currentUser = signal<Usuario | null>(this.loadUserFromStorage());
   readonly isLoggedIn = computed(() => this.currentUser() !== null);
