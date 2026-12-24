@@ -1,0 +1,91 @@
+<section class="admin">
+  <header class="admin__header">
+    <h1 class="admin__title">Panel de Administración</h1>
+    <p class="admin__subtitle">Gestión global de usuarios, roles y métricas de la plataforma.</p>
+  </header>
+
+  @if (mensaje()) {
+    <div class="admin__alert admin__alert--success" role="status">{{ mensaje() }}</div>
+  }
+  @if (error()) {
+    <div class="admin__alert admin__alert--error" role="alert">{{ error() }}</div>
+  }
+
+  <div class="admin__metrics">
+    <article class="admin__card">
+      <span class="admin__card-label">Usuarios totales</span>
+      <strong class="admin__card-value">{{ metricas().totalUsuarios }}</strong>
+    </article>
+    <article class="admin__card">
+      <span class="admin__card-label">Clubes activos</span>
+      <strong class="admin__card-value">{{ metricas().totalClubes }}</strong>
+    </article>
+    <article class="admin__card">
+      <span class="admin__card-label">Mensajes en foros</span>
+      <strong class="admin__card-value">{{ metricas().totalMensajes }}</strong>
+    </article>
+  </div>
+
+  <div class="admin__table-wrapper">
+    <h2 class="admin__section-title">Gestión de usuarios</h2>
+
+    @if (cargando()) {
+      <p>Cargando usuarios...</p>
+    } @else {
+      <table class="admin__table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Email</th>
+            <th>Registro</th>
+            <th>Rol</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of usuarios(); track u.id_usuario) {
+            <tr>
+              <td>#{{ u.id_usuario }}</td>
+              <td>{{ u.nombre }}</td>
+              <td>{{ u.email }}</td>
+              <td>{{ u.fecha_registro | date:'dd/MM/yyyy' }}</td>
+              <td>
+                <select
+                  class="admin__select"
+                  [attr.aria-label]="'Rol de ' + u.nombre"
+                  [ngModel]="u.rol"
+                  (ngModelChange)="onCambiarRol(u, $event)">
+                  <option value="lector">Lector</option>
+                  <option value="coordinador">Coordinador</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </td>
+              <td>
+                <span class="admin__badge" [class.admin__badge--blocked]="!u.activo">
+                  {{ u.activo ? 'Activo' : 'Bloqueado' }}
+                </span>
+              </td>
+              <td class="admin__actions">
+                <button
+                  type="button"
+                  class="admin__btn admin__btn--secondary"
+                  (click)="onToggleEstado(u)">
+                  {{ u.activo ? 'Bloquear' : 'Activar' }}
+                </button>
+                <button
+                  type="button"
+                  class="admin__btn admin__btn--danger"
+                  [attr.aria-label]="'Eliminar a ' + u.nombre"
+                  (click)="onEliminarUsuario(u)">
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</section>

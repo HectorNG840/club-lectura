@@ -1,12 +1,14 @@
 import { Routes } from '@angular/router';
-import { Home } from './pages/home/home';
-import { Login } from './pages/login/login';
-import { Registro } from './pages/registro/registro';
+import { adminGuard } from './guards/admin.guard';
+import { authGuard } from './guards/auth.guard';
+import { AdminComponent } from './pages/admin/admin';
+import { ClubDetalle } from './pages/club-detalle/club-detalle';
 import { Clubes } from './pages/clubes/clubes';
 import { CrearClub } from './pages/crear-club/crear-club';
-import { ClubDetalle } from './pages/club-detalle/club-detalle';
-import { authGuard } from './guards/auth.guard';
+import { Home } from './pages/home/home';
+import { Login } from './pages/login/login';
 import { MisClubes } from './pages/mis-clubes/mis-clubes';
+import { Registro } from './pages/registro/registro';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -16,5 +18,6 @@ export const routes: Routes = [
   { path: 'mis-clubes', component: MisClubes, canActivate: [authGuard] },
   { path: 'login', component: Login },
   { path: 'registro', component: Registro },
+  { path: 'admin', component: AdminComponent, canActivate: [adminGuard] },
   { path: '**', redirectTo: '' }
 ];
