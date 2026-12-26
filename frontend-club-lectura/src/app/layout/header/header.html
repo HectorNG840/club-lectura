@@ -5,9 +5,10 @@
         <span class="c-header__logo-mark">Velum</span>
       </a>
 
-
       <form class="c-header__search" (ngSubmit)="buscarDesdeHeader()">
-        <span class="c-header__search-icon" aria-hidden="true"><i class="bi bi-search c-header__search-icon" aria-hidden="true"></i></span>
+        <span class="c-header__search-icon" aria-hidden="true">
+          <i class="bi bi-search c-header__search-icon" aria-hidden="true"></i>
+        </span>
         <input
           type="search"
           name="busquedaHeader"
@@ -19,12 +20,32 @@
       </form>
 
       <div class="c-header__actions">
-        @if (authService.isLoggedIn()) {
-          <button type="button" class="c-header__icon-btn" aria-label="Notificaciones">
+        @if (authService.currentUser(); as user) {
+          <button type="button" class="c-header__icon-btn" aria-label="Notificaciones" title="Notificaciones">
             <i class="bi bi-bell"></i>
           </button>
-          <span class="c-header__user">{{ authService.currentUser()?.nombre }}</span>
-          <button type="button" class="c-header__icon-btn" (click)="logout()" aria-label="Cerrar sesión" title="Cerrar sesión">
+
+          <a
+            routerLink="/perfil"
+            routerLinkActive="is-active"
+            class="c-header__user-link"
+            title="Ir a mi perfil"
+          >
+            <img
+              [src]="user.avatar_url || '/avatars/avatar-1.png'"
+              [alt]="'Avatar de ' + user.nombre"
+              class="c-header__avatar"
+            />
+            <span class="c-header__user">{{ user.nombre }}</span>
+          </a>
+
+          <button
+            type="button"
+            class="c-header__icon-btn"
+            (click)="logout()"
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+          >
             <i class="bi bi-box-arrow-right"></i>
           </button>
         } @else {

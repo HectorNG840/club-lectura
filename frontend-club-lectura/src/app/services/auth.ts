@@ -9,6 +9,9 @@ export interface Usuario {
   nombre: string;
   email: string;
   rol: 'lector' | 'coordinador' | 'admin';
+  biografia?: string;
+  avatar_url?: string;
+  fecha_registro?: string;
 }
 
 export interface AuthResponse {
@@ -59,4 +62,27 @@ export class AuthService {
     const raw = localStorage.getItem('usuario');
     return raw ? JSON.parse(raw) : null;
   }
+
+  getPerfil() {
+  return this.http.get<Usuario>(`${this.apiUrl}/perfil`);
+}
+
+updatePerfil(data: {
+  nombre: string;
+  email: string;
+  currentPassword: string;
+  password?: string;
+  biografia: string;
+  avatar_url: string;
+}) {
+  return this.http.put<{ message: string; usuario: Usuario }>(
+    `${this.apiUrl}/perfil`,
+    data
+  ).pipe(
+    tap((res) => {
+      localStorage.setItem('usuario', JSON.stringify(res.usuario));
+      this.currentUser.set(res.usuario);
+    })
+  );
+}
 }

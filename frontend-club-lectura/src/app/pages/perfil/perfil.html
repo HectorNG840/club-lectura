@@ -1,0 +1,133 @@
+<section class="c-perfil o-container">
+  <header class="c-perfil__topbar">
+    <div>
+      <h1 class="c-perfil__title">Mi perfil</h1>
+      <p class="c-perfil__subtitle">
+        Gestiona tu información pública y la configuración de tu cuenta.
+      </p>
+    </div>
+
+    @if (!editando() && usuario()) {
+      <button type="button" class="c-perfil__submit" (click)="activarEdicion()">
+        Editar perfil
+      </button>
+    }
+  </header>
+
+  @if (mensajeExito()) {
+    <p class="c-perfil__alert c-perfil__alert--success" role="status">{{ mensajeExito() }}</p>
+  }
+  @if (mensajeError()) {
+    <p class="c-perfil__alert c-perfil__alert--error" role="alert">{{ mensajeError() }}</p>
+  }
+
+  @if (usuario(); as user) {
+    <div class="c-perfil__grid">
+      <aside class="c-perfil__sidebar">
+        <div class="c-perfil__card c-perfil__card--identity">
+          <div class="c-perfil__banner" aria-hidden="true"></div>
+          <div class="c-perfil__identity-body">
+            <img
+              [src]="(editando() ? perfilForm.value.avatar_url : user.avatar_url) || '/avatars/avatar-1.png'"
+              [alt]="'Avatar de ' + user.nombre"
+              class="c-perfil__avatar"
+            />
+            <h2 class="c-perfil__name">{{ user.nombre }}</h2>
+            <p class="c-perfil__email">{{ user.email }}</p>
+            <span class="c-perfil__badge">{{ user.rol }}</span>
+          </div>
+        </div>
+      </aside>
+
+      <div class="c-perfil__main">
+        @if (!editando()) {
+          <div class="c-perfil__view">
+            <div class="c-perfil__card">
+              <h3 class="c-perfil__section-title">Sobre mí</h3>
+              <p class="c-perfil__bio">
+                {{ user.biografia || 'Todavía no has escrito tu biografía. Pulsa en "Editar perfil" para añadir una.' }}
+              </p>
+            </div>
+          </div>
+        } @else {
+          <form [formGroup]="perfilForm" (ngSubmit)="guardarCambios()" class="c-perfil__form">
+            <div class="c-perfil__card">
+              <h3 class="c-perfil__section-title">Datos de la cuenta</h3>
+
+              <div class="c-perfil__field">
+                <label for="nombre">Nombre visible</label>
+                <input id="nombre" type="text" formControlName="nombre" />
+              </div>
+
+              <div class="c-perfil__field">
+                <label for="email">Correo electrónico</label>
+                <input id="email" type="email" formControlName="email" />
+              </div>
+
+              <div class="c-perfil__field">
+                <label for="currentPassword">Contraseña actual (obligatoria para guardar cambios)</label>
+                <input
+                  id="currentPassword"
+                  type="password"
+                  formControlName="currentPassword"
+                  placeholder="Introduce tu contraseña actual"
+                  autocomplete="current-password"
+                />
+              </div>
+
+              <div class="c-perfil__field">
+                <label for="password">Nueva contraseña (opcional)</label>
+                <input
+                  id="password"
+                  type="password"
+                  formControlName="password"
+                  placeholder="Déjalo vacío para mantener la actual"
+                />
+              </div>
+
+              <div class="c-perfil__field">
+                <label for="biografia">Biografía</label>
+                <textarea
+                  id="biografia"
+                  rows="4"
+                  formControlName="biografia"
+                  placeholder="Cuéntanos qué géneros o libros te gustan..."
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="c-perfil__card">
+              <h3 class="c-perfil__section-title">Elige tu avatar</h3>
+              <div class="c-perfil__avatars">
+                @for (avatar of avataresDisponibles; track avatar) {
+                  <button
+                    type="button"
+                    class="c-perfil__avatar-btn"
+                    [class.c-perfil__avatar-btn--active]="perfilForm.value.avatar_url === avatar"
+                    (click)="seleccionarAvatar(avatar)"
+                    [attr.aria-label]="'Seleccionar avatar ' + ($index + 1)"
+                  >
+                    <img [src]="avatar" [alt]="'Opción de avatar ' + ($index + 1)" />
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="c-perfil__actions">
+              <button type="button" class="c-perfil__cancel" (click)="cancelarEdicion()">
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                class="c-perfil__submit"
+                [disabled]="perfilForm.invalid || guardando()"
+              >
+                {{ guardando() ? 'Guardando...' : 'Guardar cambios' }}
+              </button>
+            </div>
+          </form>
+        }
+      </div>
+    </div>
+  }
+</section>

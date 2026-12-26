@@ -58,7 +58,7 @@ const login = async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      'SELECT id_usuario, nombre, email, password_hash, rol, activo FROM Usuarios WHERE email = ?',
+      'SELECT id_usuario, nombre, email, password_hash, rol, biografia, avatar_url, activo FROM usuarios WHERE email = ?',
       [email]
     );
 
@@ -90,7 +90,9 @@ const login = async (req, res) => {
         id_usuario: usuario.id_usuario,
         nombre: usuario.nombre,
         email: usuario.email,
-        rol: usuario.rol
+        rol: usuario.rol,
+        biografia: usuario.biografia || '',
+        avatar_url: usuario.avatar_url || '/avatars/avatar-1.png'
       }
     });
   } catch (error) {
@@ -99,4 +101,95 @@ const login = async (req, res) => {
   }
 };
 
-module.exports = { register, login };
+const getPerfil = async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      'SELECT id_usuario, nombre, email, rol, biografia, avatar_url, fecha_registro FROM usuarios WHERE id_usuario = ?',
+      [req.usuario.id_usuario]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ message: 'Usuario no encontrado' });
+    }
+
+    res.json(rows[0]);
+  } catch (error) {
+    console.error('Error en getPerfil:', error);
+    res.status(500).json({ message: 'Error interno del servidor' });
+  }
+};
+
+const updatePerfil = async (req, res) => {
+  const { nombre, email, currentPassword, password, biografia, avatar_url } = req.body;
+  const userId = req.usuario.id_usuario;
+
+  if (!nombre || !nombre.trim() || !email || !email.trim()) {
+    return res.status(400).json({ message: 'El nombre y el correo son obligatorios' });
+  }
+
+  if (!currentPassword || !currentPassword.trim()) {
+    return res.status(400).json({ message: 'Debes introducir tu contraseña actual para guardar los cambios' });
+  }
+
+  try {
+    // 1. Obtener el hash actual del usuario y comprobar la contraseña
+    const [currentUserRows] = await pool.query(
+      'SELECT password_hash FROM usuarios WHERE id_usuario = ?',
+      [userId]
+    );
+
+    if (currentUserRows.length === 0) {
+      return res.status(404).json({ message: 'Usuario no encontrado' });
+    }
+
+    const isPasswordValid = await bcrypt.compare(
+      currentPassword.trim(),
+      currentUserRows[0].password_hash
+    );
+
+    if (!isPasswordValid) {
+      return res.status(401).json({ message: 'La contraseña actual no es correcta' });
+    }
+
+    // 2. Comprobar si el correo ya lo usa otro usuario
+    const [existing] = await pool.query(
+      'SELECT id_usuario FROM usuarios WHERE email = ? AND id_usuario != ?',
+      [email.trim(), userId]
+    );
+    if (existing.length > 0) {
+      return res.status(409).json({ message: 'Ese correo electrónico ya está en uso' });
+    }
+
+    // 3. Actualizar perfil (con o sin nueva contraseña)
+    if (password && password.trim().length > 0) {
+      const salt = await bcrypt.genSalt(10);
+      const password_hash = await bcrypt.hash(password.trim(), salt);
+
+      await pool.query(
+        'UPDATE usuarios SET nombre = ?, email = ?, password_hash = ?, biografia = ?, avatar_url = ? WHERE id_usuario = ?',
+        [nombre.trim(), email.trim(), password_hash, biografia || null, avatar_url || null, userId]
+      );
+    } else {
+      await pool.query(
+        'UPDATE usuarios SET nombre = ?, email = ?, biografia = ?, avatar_url = ? WHERE id_usuario = ?',
+        [nombre.trim(), email.trim(), biografia || null, avatar_url || null, userId]
+      );
+    }
+
+    const [updated] = await pool.query(
+      'SELECT id_usuario, nombre, email, rol, biografia, avatar_url, fecha_registro FROM usuarios WHERE id_usuario = ?',
+      [userId]
+    );
+
+    res.json({
+      message: 'Perfil actualizado correctamente',
+      usuario: updated[0]
+    });
+  } catch (error) {
+    console.error('Error en updatePerfil:', error);
+    res.status(500).json({ message: 'Error interno del servidor' });
+  }
+};
+
+
+module.exports = { register, login, getPerfil, updatePerfil };

@@ -9,6 +9,7 @@ import { Home } from './pages/home/home';
 import { Login } from './pages/login/login';
 import { MisClubes } from './pages/mis-clubes/mis-clubes';
 import { Registro } from './pages/registro/registro';
+import { Perfil } from './pages/perfil/perfil';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -18,6 +19,7 @@ export const routes: Routes = [
   { path: 'mis-clubes', component: MisClubes, canActivate: [authGuard] },
   { path: 'login', component: Login },
   { path: 'registro', component: Registro },
+  { path: 'perfil', component: Perfil, canActivate: [authGuard] },
   { path: 'admin', component: AdminComponent, canActivate: [adminGuard] },
   { path: '**', redirectTo: '' }
 ];
