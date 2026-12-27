@@ -36,6 +36,13 @@ export class ClubDetalle implements OnInit {
   readonly fechaMinima = new Date().toLocaleDateString('en-CA');
   readonly errorHito = signal<string | null>(null);
 
+  readonly editandoClub = signal(false);
+  readonly editNombre = signal('');
+  readonly editGenero = signal('');
+  readonly editPrivacidad = signal<'publico' | 'privado'>('publico');
+  readonly editDescripcion = signal('');
+  readonly editNormas = signal('');
+
   readonly mensajes = signal<MensajeForo[]>([]);
   readonly nuevoMensaje = signal('');
 
@@ -77,6 +84,56 @@ export class ClubDetalle implements OnInit {
     this.clubesService.getMensajes(id).subscribe({
       next: (data) => this.mensajes.set(data)
     });
+  }
+
+    abrirEdicion() {
+    const currentClub = this.club();
+    if (!currentClub) return;
+
+    this.editNombre.set(currentClub.nombre);
+    this.editGenero.set(currentClub.genero);
+    this.editPrivacidad.set(currentClub.privacidad);
+    this.editDescripcion.set(currentClub.descripcion || '');
+    this.editNormas.set(currentClub.normas || '');
+    this.errorMsg.set(null);
+    this.feedbackMsg.set(null);
+    this.editandoClub.set(true);
+  }
+
+  cancelarEdicion() {
+    this.editandoClub.set(false);
+  }
+
+  guardarCambiosClub() {
+    const currentClub = this.club();
+    const nombre = this.editNombre().trim();
+    const genero = this.editGenero().trim();
+    if (!currentClub || !nombre || !genero) return;
+
+    this.procesando.set(true);
+    this.errorMsg.set(null);
+    this.feedbackMsg.set(null);
+
+    this.clubesService
+      .updateClub(currentClub.id_club, {
+        nombre,
+        genero,
+        privacidad: this.editPrivacidad(),
+        descripcion: this.editDescripcion().trim(),
+        normas: this.editNormas().trim()
+      })
+      .subscribe({
+        next: (clubActualizado) => {
+          this.club.set(clubActualizado);
+          this.editandoClub.set(false);
+          this.feedbackMsg.set('Datos del club actualizados correctamente.');
+          this.procesando.set(false);
+        },
+        error: (err) => {
+          this.errorMsg.set(err.error?.message || 'No se pudieron guardar los cambios del club.');
+          this.procesando.set(false);
+        }
+      });
   }
 
   cambiarTab(tab: TabClub) {

@@ -57,6 +57,19 @@ export class ClubesService {
     return this.http.post<{ message: string; id_club: number }>(this.apiUrl, club);
   }
 
+  updateClub(
+    id: number,
+    data: {
+      nombre: string;
+      genero: string;
+      privacidad: 'publico' | 'privado';
+      descripcion: string;
+      normas: string;
+    }
+  ) {
+    return this.http.put<Club>(`${this.apiUrl}/${id}`, data);
+  }
+
   unirseClub(id: number) {
     return this.http.post<{ message: string; estado: string }>(`${this.apiUrl}/${id}/unirse`, {});
   }

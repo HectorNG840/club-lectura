@@ -63,6 +63,14 @@
             </span>
             <button
               type="button"
+              class="c-detail__btn-outline"
+              (click)="abrirEdicion()"
+              [disabled]="procesando()"
+            >
+              <i class="bi bi-pencil"></i> Editar club
+            </button>
+            <button
+              type="button"
               class="c-detail__btn-danger"
               (click)="eliminar()"
               [disabled]="procesando()"
@@ -94,6 +102,97 @@
       </div>
     </div>
 
+    @if (esCreador() && editandoClub()) {
+      <div class="c-detail__card">
+        <div class="c-panel-header">
+          <h2 class="c-detail__section-title">Editar datos del club</h2>
+          <button type="button" class="c-detail__btn-outline" (click)="cancelarEdicion()">
+            <i class="bi bi-x-lg"></i> Cerrar
+          </button>
+        </div>
+
+        <form class="c-inline-form" (ngSubmit)="guardarCambiosClub()">
+          <div class="c-edit-club__grid">
+            <div class="c-edit-club__field">
+              <label for="editNombre">Nombre del club</label>
+              <input
+                id="editNombre"
+                type="text"
+                name="editNombre"
+                [ngModel]="editNombre()"
+                (ngModelChange)="editNombre.set($event)"
+                required
+              />
+            </div>
+
+            <div class="c-edit-club__field">
+              <label for="editGenero">Género</label>
+              <input
+                id="editGenero"
+                type="text"
+                name="editGenero"
+                [ngModel]="editGenero()"
+                (ngModelChange)="editGenero.set($event)"
+                placeholder="Ej. Fantasía, Ciencia ficción..."
+                required
+              />
+            </div>
+
+            <div class="c-edit-club__field">
+              <label for="editPrivacidad">Privacidad</label>
+              <select
+                id="editPrivacidad"
+                name="editPrivacidad"
+                [ngModel]="editPrivacidad()"
+                (ngModelChange)="editPrivacidad.set($event)"
+              >
+                <option value="publico">Público</option>
+                <option value="privado">Privado</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="c-edit-club__field">
+            <label for="editDescripcion">Sobre el club (descripción)</label>
+            <textarea
+              id="editDescripcion"
+              name="editDescripcion"
+              rows="3"
+              [ngModel]="editDescripcion()"
+              (ngModelChange)="editDescripcion.set($event)"
+              placeholder="Describe de qué trata el club..."
+            ></textarea>
+          </div>
+
+          <div class="c-edit-club__field">
+            <label for="editNormas">Normas de convivencia</label>
+            <textarea
+              id="editNormas"
+              name="editNormas"
+              rows="3"
+              [ngModel]="editNormas()"
+              (ngModelChange)="editNormas.set($event)"
+              placeholder="Escribe las normas del club..."
+            ></textarea>
+          </div>
+
+          <div class="c-inline-form__actions">
+            <button type="button" class="c-detail__btn-outline" (click)="cancelarEdicion()">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="c-btn c-btn--primary"
+              [disabled]="procesando() || !editNombre().trim() || !editGenero().trim()"
+            >
+              <i class="bi bi-check-lg"></i>
+              {{ procesando() ? 'Guardando...' : 'Guardar cambios' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    }
+
     <nav class="c-tabs" aria-label="Secciones del club">
       <button
         type="button"
@@ -123,7 +222,6 @@
       </button>
     </nav>
 
-
     @if (tabActiva() === 'lectura') {
       <div class="c-detail__grid">
         <div class="c-detail__card">
@@ -146,7 +244,6 @@
         </div>
       </div>
     }
-
 
     @if (tabActiva() === 'hitos') {
       <div class="c-detail__card">
@@ -224,7 +321,6 @@
         }
       </div>
     }
-
 
     @if (tabActiva() === 'foro') {
       <div class="c-detail__card">

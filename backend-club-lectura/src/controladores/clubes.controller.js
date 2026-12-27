@@ -132,7 +132,11 @@ const createClub = async (req, res) => {
 
 const updateClub = async (req, res) => {
   const { id } = req.params;
-  const data = extractClubFields(req.body);
+  const { nombre, descripcion = null, normas = null, genero, privacidad = 'publico' } = req.body;
+
+  if (!nombre || !nombre.trim() || !genero || !genero.trim()) {
+    return res.status(400).json({ message: 'El nombre y el género son obligatorios' });
+  }
 
   try {
     const authError = await checkClubOwnership(id, req.usuario);
@@ -140,21 +144,34 @@ const updateClub = async (req, res) => {
 
     await pool.query(
       `UPDATE Clubes
-       SET nombre = ?, descripcion = ?, normas = ?, genero = ?, privacidad = ?,
-           libro_titulo = ?, libro_autor = ?, libro_portada = ?, libro_sinopsis = ?
+       SET nombre = ?, descripcion = ?, normas = ?, genero = ?, privacidad = ?
        WHERE id_club = ?`,
       [
-        data.nombre, data.descripcion, data.normas, data.genero, data.privacidad,
-        data.libro_titulo, data.libro_autor, data.libro_portada, data.libro_sinopsis, id
+        nombre.trim(),
+        descripcion ? descripcion.trim() : null,
+        normas ? normas.trim() : null,
+        genero.trim(),
+        privacidad === 'privado' ? 'privado' : 'publico',
+        id
       ]
     );
 
-    res.json({ message: 'Club actualizado correctamente' });
+    const [updated] = await pool.query(
+      `SELECT c.*, u.nombre AS creador_nombre,
+        (SELECT COUNT(*) FROM Usuarios_Clubes uc WHERE uc.id_club = c.id_club AND uc.estado = 'activo') AS total_miembros
+       FROM Clubes c
+       JOIN Usuarios u ON c.id_creador = u.id_usuario
+       WHERE c.id_club = ?`,
+      [id]
+    );
+
+    res.json(updated[0]);
   } catch (error) {
     console.error('Error al actualizar el club:', error);
     res.status(500).json({ message: 'Error interno al actualizar el club' });
   }
 };
+
 
 const deleteClub = async (req, res) => {
   const { id } = req.params;

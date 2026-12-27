@@ -1,3 +1,9 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   font-family: var(--font-main);
   background-color: var(--color-bg);
@@ -9,4 +15,15 @@ body {
 button {
   font-family: inherit;
   cursor: pointer;
+}
+
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+textarea {
+  resize: vertical;
+  max-width: 100%;
 }
