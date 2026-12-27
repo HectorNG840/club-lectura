@@ -16,6 +16,7 @@ export class Login {
 
   readonly errorMsg = signal<string | null>(null);
   readonly loading = signal(false);
+  readonly mostrarPassword = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -23,12 +24,17 @@ export class Login {
   });
 
   onSubmit() {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
 
     this.loading.set(true);
     this.errorMsg.set(null);
 
-    this.authService.login(this.form.getRawValue()).subscribe({
+    const { email, password } = this.form.getRawValue();
+
+    this.authService.login({ email: email.trim(), password }).subscribe({
       next: () => this.router.navigate(['/']),
       error: (err) => {
         this.errorMsg.set(err.error?.message || 'Error al iniciar sesión');

@@ -1,29 +1,88 @@
-<section class="c-auth">
-  <div class="c-auth__card">
-    <h1 class="c-auth__title">Iniciar sesión</h1>
+<section class="c-auth c-auth--split o-container">
+  <div class="c-auth__shell">
+    <aside class="c-auth__aside" aria-hidden="true">
+      <div class="c-auth__aside-content">
+        <span class="c-auth__brand">Velum</span>
+        <p class="c-auth__aside-text">
+          Accede a tu cuenta para retomar tus clubes, leer los últimos comentarios de la comunidad y seguir tu ritmo de lectura.
+        </p>
 
-    @if (errorMsg()) {
-      <p class="c-auth__error">{{ errorMsg() }}</p>
-    }
+        <ul class="c-auth__benefits">
+          <li>
+            <i class="bi bi-bookmark-check"></i>
+            <span>Consulta el progreso de tus clubes activos</span>
+          </li>
+          <li>
+            <i class="bi bi-chat-dots"></i>
+            <span>Participa en los foros y debates abiertos</span>
+          </li>
+          <li>
+            <i class="bi bi-bell"></i>
+            <span>Mantente al día de los próximos hitos</span>
+          </li>
+        </ul>
+      </div>
+    </aside>
 
-    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="c-auth__form">
-      <div class="c-auth__field">
-        <label for="email">Correo electrónico</label>
-        <input id="email" type="email" formControlName="email" placeholder="tu@correo.com" />
+    <div class="c-auth__card c-auth__card--split">
+      <div class="c-auth__header">
+        <h1 class="c-auth__title">Iniciar sesión</h1>
+        <p class="c-auth__subtitle">Introduce tus credenciales para acceder a Velum.</p>
       </div>
 
-      <div class="c-auth__field">
-        <label for="password">Contraseña</label>
-        <input id="password" type="password" formControlName="password" placeholder="••••••••" />
-      </div>
+      @if (errorMsg()) {
+        <p class="c-auth__error" role="alert">{{ errorMsg() }}</p>
+      }
 
-      <button type="submit" class="c-auth__submit" [disabled]="form.invalid || loading()">
-        {{ loading() ? 'Entrando...' : 'Entrar' }}
-      </button>
-    </form>
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="c-auth__form" novalidate>
+        <div class="c-auth__field">
+          <label for="email">Correo electrónico</label>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            placeholder="tu@correo.com"
+            autocomplete="email"
+            [class.is-invalid]="form.controls.email.touched && form.controls.email.invalid"
+          />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <small class="c-auth__hint-error">Introduce un correo electrónico válido.</small>
+          }
+        </div>
 
-    <p class="c-auth__footer">
-      ¿No tienes cuenta? <a routerLink="/registro">Regístrate aquí</a>
-    </p>
+        <div class="c-auth__field">
+          <label for="password">Contraseña</label>
+          <div class="c-auth__input-group">
+            <input
+              id="password"
+              [type]="mostrarPassword() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              [class.is-invalid]="form.controls.password.touched && form.controls.password.invalid"
+            />
+            <button
+              type="button"
+              class="c-auth__toggle-pass"
+              (click)="mostrarPassword.set(!mostrarPassword())"
+              [attr.aria-label]="mostrarPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            >
+              <i class="bi" [class.bi-eye]="!mostrarPassword()" [class.bi-eye-slash]="mostrarPassword()"></i>
+            </button>
+          </div>
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <small class="c-auth__hint-error">La contraseña debe tener al menos 6 caracteres.</small>
+          }
+        </div>
+
+        <button type="submit" class="c-auth__submit" [disabled]="form.invalid || loading()">
+          {{ loading() ? 'Entrando...' : 'Entrar' }}
+        </button>
+      </form>
+
+      <p class="c-auth__footer">
+        ¿No tienes cuenta? <a routerLink="/registro">Regístrate aquí</a>
+      </p>
+    </div>
   </div>
 </section>
