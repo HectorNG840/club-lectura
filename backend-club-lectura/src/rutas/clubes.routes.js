@@ -8,14 +8,16 @@ const {
   deleteClub,
   unirseClub,
   salirClub,
-  getMisClubes
+  getMisClubes,
+  getSolicitudesClub,
+  responderSolicitud
 } = require('../controladores/clubes.controller');
-const { verifyToken } = require('../middlewares/auth.middleware');
-const { getHitos, createHito, getMensajes, createMensaje } = require('../controladores/hitosForo.controller');
+const { verifyToken, optionalAuth } = require('../middlewares/auth.middleware');
+const { getHitos, createHito, getMensajes, createMensaje, getSalas, createSala, deleteSala, deleteMensaje } = require('../controladores/hitosForo.controller');
 
 router.get('/', getClubes);
 router.get('/mis-clubes', verifyToken, getMisClubes);
-router.get('/:id', getClubById);
+router.get('/:id', optionalAuth, getClubById);
 
 router.post('/', verifyToken, createClub);
 router.put('/:id', verifyToken, updateClub);
@@ -24,10 +26,23 @@ router.delete('/:id', verifyToken, deleteClub);
 router.post('/:id/unirse', verifyToken, unirseClub);
 router.delete('/:id/salir', verifyToken, salirClub);
 
+router.get('/:id/solicitudes', verifyToken, getSolicitudesClub);
+router.put('/:id/solicitudes/:idUsuario', verifyToken, responderSolicitud);
+
+
 router.get('/:id/hitos', getHitos);
 router.post('/:id/hitos', verifyToken, createHito);
-router.get('/:id/mensajes', getMensajes);
+router.get('/:id/mensajes', verifyToken, getMensajes);
 router.post('/:id/mensajes', verifyToken, createMensaje);
+
+router.get('/:id/salas', verifyToken, getSalas);
+router.post('/:id/salas', verifyToken, createSala);
+router.delete('/:id/salas/:idSala', verifyToken, deleteSala);
+
+router.get('/:id/mensajes', verifyToken, getMensajes);
+router.post('/:id/mensajes', verifyToken, createMensaje);
+router.delete('/:id/mensajes/:idMensaje', verifyToken, deleteMensaje);
+
 
 
 module.exports = router;

@@ -18,6 +18,7 @@ export interface Club {
   creador_nombre: string;
   total_miembros: number;
   fecha_creacion: string;
+  estado_membresia?: 'activo' | 'pendiente' | null;
 }
 export interface Hito {
   id_hito: number;
@@ -32,6 +33,35 @@ export interface MensajeForo {
   contenido: string;
   fecha: string;
   es_importante?: number;
+}
+
+export interface SolicitudClub {
+  id_usuario: number;
+  nombre: string;
+  email: string;
+  avatar_url?: string | null;
+  fecha_union?: string;
+}
+
+export interface SalaForo {
+  id_sala: number;
+  id_club: number;
+  nombre: string;
+  descripcion?: string;
+  es_spoilers: number;
+  id_creador: number;
+  fecha_creacion?: string;
+  total_mensajes: number;
+}
+
+export interface MensajeForo {
+  id_mensaje: number;
+  id_sala?: number | null;
+  id_usuario?: number;
+  contenido: string;
+  es_importante?: number;
+  fecha: string;
+  autor: string;
 }
 
 @Injectable({
@@ -74,6 +104,17 @@ export class ClubesService {
     return this.http.post<{ message: string; estado: string }>(`${this.apiUrl}/${id}/unirse`, {});
   }
 
+  getSolicitudes(idClub: number) {
+    return this.http.get<SolicitudClub[]>(`${this.apiUrl}/${idClub}/solicitudes`);
+  }
+
+  responderSolicitud(idClub: number, idUsuario: number, accion: 'aceptar' | 'rechazar') {
+    return this.http.put<{ message: string }>(
+      `${this.apiUrl}/${idClub}/solicitudes/${idUsuario}`,
+      { accion }
+    );
+  }
+
   salirClub(id: number) {
     return this.http.delete<{ message: string }>(`${this.apiUrl}/${id}/salir`);
   }
@@ -90,12 +131,43 @@ export class ClubesService {
     return this.http.post<Hito>(`${this.apiUrl}/${idClub}/hitos`, hito);
   }
 
-  getMensajes(idClub: number) {
-    return this.http.get<MensajeForo[]>(`${this.apiUrl}/${idClub}/mensajes`);
+  getSalas(idClub: number) {
+    return this.http.get<SalaForo[]>(`${this.apiUrl}/${idClub}/salas`);
   }
 
-  createMensaje(idClub: number, contenido: string) {
-    return this.http.post<MensajeForo>(`${this.apiUrl}/${idClub}/mensajes`, { contenido });
+  createSala(
+    idClub: number,
+    payload: { nombre: string; descripcion?: string; es_spoilers?: boolean }
+  ) {
+    return this.http.post<SalaForo>(`${this.apiUrl}/${idClub}/salas`, payload);
+  }
+
+  deleteSala(idClub: number, idSala: number) {
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/${idClub}/salas/${idSala}`);
+  }
+
+  getMensajes(idClub: number, idSala?: number | null) {
+    const query = idSala ? `?id_sala=${idSala}` : '';
+    return this.http.get<MensajeForo[]>(`${this.apiUrl}/${idClub}/mensajes${query}`);
+  }
+
+  createMensaje(
+    idClub: number,
+    contenido: string,
+    idSala?: number | null,
+    esImportante = false
+  ) {
+    return this.http.post<MensajeForo>(`${this.apiUrl}/${idClub}/mensajes`, {
+      contenido,
+      id_sala: idSala ?? null,
+      es_importante: esImportante ? 1 : 0
+    });
+  }
+
+  deleteMensaje(idClub: number, idMensaje: number) {
+    return this.http.delete<{ message: string }>(
+      `${this.apiUrl}/${idClub}/mensajes/${idMensaje}`
+    );
   }
 
   getMisClubes() {

@@ -72,15 +72,17 @@ const getClubes = async (req, res) => {
 
 const getClubById = async (req, res) => {
   const { id } = req.params;
+  const idUsuario = req.usuario ? req.usuario.id_usuario : null;
 
   try {
     const [rows] = await pool.query(
       `SELECT c.*, u.nombre AS creador_nombre,
-        (SELECT COUNT(*) FROM Usuarios_Clubes uc WHERE uc.id_club = c.id_club AND uc.estado = 'activo') AS total_miembros
+        (SELECT COUNT(*) FROM Usuarios_Clubes uc WHERE uc.id_club = c.id_club AND uc.estado = 'activo') AS total_miembros,
+        (SELECT uc2.estado FROM Usuarios_Clubes uc2 WHERE uc2.id_club = c.id_club AND uc2.id_usuario = ? LIMIT 1) AS estado_membresia
        FROM Clubes c
        JOIN Usuarios u ON c.id_creador = u.id_usuario
        WHERE c.id_club = ?`,
-      [id]
+      [idUsuario, id]
     );
 
     if (rows.length === 0) {
@@ -278,6 +280,70 @@ const getMisClubes = async (req, res) => {
   }
 };
 
+const getSolicitudesClub = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const authError = await checkClubOwnership(id, req.usuario);
+    if (authError) return res.status(authError.status).json({ message: authError.message });
+
+    const [rows] = await pool.query(
+      `SELECT uc.id_usuario, u.nombre, u.email, u.avatar_url, uc.fecha_union
+       FROM Usuarios_Clubes uc
+       JOIN Usuarios u ON uc.id_usuario = u.id_usuario
+       WHERE uc.id_club = ? AND uc.estado = 'pendiente'
+       ORDER BY uc.fecha_union ASC`,
+      [id]
+    );
+
+    res.json(rows);
+  } catch (error) {
+    console.error('Error al obtener solicitudes:', error);
+    res.status(500).json({ message: 'Error interno al obtener las solicitudes' });
+  }
+};
+
+const responderSolicitud = async (req, res) => {
+  const { id, idUsuario } = req.params;
+  const { accion } = req.body;
+
+  if (!['aceptar', 'rechazar'].includes(accion)) {
+    return res.status(400).json({ message: 'Acción no válida' });
+  }
+
+  try {
+    const authError = await checkClubOwnership(id, req.usuario);
+    if (authError) return res.status(authError.status).json({ message: authError.message });
+
+    if (accion === 'aceptar') {
+      const [result] = await pool.query(
+        `UPDATE Usuarios_Clubes
+         SET estado = 'activo'
+         WHERE id_club = ? AND id_usuario = ? AND estado = 'pendiente'`,
+        [id, idUsuario]
+      );
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ message: 'Solicitud pendiente no encontrada' });
+      }
+      return res.json({ message: 'Solicitud aceptada correctamente' });
+    } else {
+      const [result] = await pool.query(
+        `DELETE FROM Usuarios_Clubes
+         WHERE id_club = ? AND id_usuario = ? AND estado = 'pendiente'`,
+        [id, idUsuario]
+      );
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ message: 'Solicitud pendiente no encontrada' });
+      }
+      return res.json({ message: 'Solicitud rechazada' });
+    }
+  } catch (error) {
+    console.error('Error al responder solicitud:', error);
+    res.status(500).json({ message: 'Error interno al responder la solicitud' });
+  }
+};
+
+
 module.exports = {
   getClubes,
   getClubById,
@@ -286,5 +352,7 @@ module.exports = {
   deleteClub,
   salirClub,
   unirseClub,
-  getMisClubes
+  getMisClubes,
+  getSolicitudesClub,
+  responderSolicitud
 };

@@ -1,11 +1,10 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { Club, ClubesService, Hito, MensajeForo } from '../../services/clubes';
+import { Club, ClubesService, Hito, MensajeForo, SolicitudClub, SalaForo } from '../../services/clubes';
 import { AuthService } from '../../services/auth';
 
-type TabClub = 'lectura' | 'hitos' | 'foro';
-
+type TabClub = 'lectura' | 'hitos' | 'foro' | 'solicitudes';
 
 @Component({
   selector: 'app-club-detalle',
@@ -24,7 +23,9 @@ export class ClubDetalle implements OnInit {
   readonly procesando = signal(false);
   readonly errorMsg = signal<string | null>(null);
   readonly feedbackMsg = signal<string | null>(null);
-  readonly esMiembro = signal(false);
+
+  readonly estadoMembresia = signal<'activo' | 'pendiente' | null>(null);
+  readonly solicitudes = signal<SolicitudClub[]>([]);
 
   readonly tabActiva = signal<TabClub>('lectura');
 
@@ -46,10 +47,28 @@ export class ClubDetalle implements OnInit {
   readonly mensajes = signal<MensajeForo[]>([]);
   readonly nuevoMensaje = signal('');
 
+  readonly salas = signal<SalaForo[]>([]);
+  readonly salaActivaId = signal<number | null>(null);
+  readonly mostrarFormSala = signal(false);
+  readonly nuevaSalaNombre = signal('');
+  readonly nuevaSalaDesc = signal('');
+  readonly nuevaSalaSpoilers = signal(false);
+
+  readonly mensajeImportante = signal(false);
+
+  readonly salaActiva = computed(() => {
+    const id = this.salaActivaId();
+    return this.salas().find((s) => s.id_sala === id) ?? null;
+  });
+
   readonly esCreador = computed(() => {
     const user = this.authService.currentUser();
     const currentClub = this.club();
     return Boolean(user && currentClub && user.id_usuario === currentClub.id_creador);
+  });
+
+  readonly puedeAccederContenido = computed(() => {
+    return this.esCreador() || this.estadoMembresia() === 'activo';
   });
 
   ngOnInit() {
@@ -69,7 +88,20 @@ export class ClubDetalle implements OnInit {
     this.clubesService.getClubById(id).subscribe({
       next: (data) => {
         this.club.set(data);
+        this.estadoMembresia.set(data.estado_membresia ?? null);
         this.cargando.set(false);
+
+        if (this.puedeAccederContenido()) {
+          this.cargarSalas(id);
+        } else {
+          this.salas.set([]);
+          this.salaActivaId.set(null);
+          this.mensajes.set([]);
+        }
+
+        if (this.esCreador()) {
+          this.cargarSolicitudes(id);
+        }
       },
       error: () => {
         this.errorMsg.set('No se ha podido cargar el club o no existe.');
@@ -80,13 +112,40 @@ export class ClubDetalle implements OnInit {
     this.clubesService.getHitos(id).subscribe({
       next: (data) => this.hitos.set(data)
     });
+  }
 
-    this.clubesService.getMensajes(id).subscribe({
-      next: (data) => this.mensajes.set(data)
+
+  cargarSolicitudes(idClub: number) {
+    this.clubesService.getSolicitudes(idClub).subscribe({
+      next: (data) => this.solicitudes.set(data)
     });
   }
 
-    abrirEdicion() {
+  gestionarSolicitud(idUsuario: number, accion: 'aceptar' | 'rechazar') {
+    const currentClub = this.club();
+    if (!currentClub) return;
+
+    this.procesando.set(true);
+    this.errorMsg.set(null);
+    this.feedbackMsg.set(null);
+
+    this.clubesService.responderSolicitud(currentClub.id_club, idUsuario, accion).subscribe({
+      next: (res) => {
+        this.feedbackMsg.set(res.message);
+        this.solicitudes.update((lista) => lista.filter((s) => s.id_usuario !== idUsuario));
+        if (accion === 'aceptar') {
+          this.cargarClub(currentClub.id_club);
+        }
+        this.procesando.set(false);
+      },
+      error: (err) => {
+        this.errorMsg.set(err.error?.message || 'No se pudo procesar la solicitud.');
+        this.procesando.set(false);
+      }
+    });
+  }
+
+  abrirEdicion() {
     const currentClub = this.club();
     if (!currentClub) return;
 
@@ -188,21 +247,154 @@ export class ClubDetalle implements OnInit {
       .replace('.', '');
   }
 
+  cargarSalas(idClub: number) {
+    this.clubesService.getSalas(idClub).subscribe({
+      next: (lista) => {
+        this.salas.set(lista);
+        if (lista.length > 0) {
+          const actualSigueExistiendo = lista.some((s) => s.id_sala === this.salaActivaId());
+          const idSeleccionada = actualSigueExistiendo ? this.salaActivaId()! : lista[0].id_sala;
+          this.seleccionarSala(idSeleccionada);
+        } else {
+          this.salaActivaId.set(null);
+          this.cargarMensajes(idClub, null);
+        }
+      },
+      error: (err) => {
+        this.errorMsg.set(err.error?.message || 'No se pudieron cargar las salas del foro.');
+      }
+    });
+  }
+
+  seleccionarSala(idSala: number) {
+    const currentClub = this.club();
+    if (!currentClub) return;
+
+    this.salaActivaId.set(idSala);
+    this.cargarMensajes(currentClub.id_club, idSala);
+  }
+
+  cargarMensajes(idClub: number, idSala: number | null) {
+    this.clubesService.getMensajes(idClub, idSala).subscribe({
+      next: (msgs) => this.mensajes.set(msgs),
+      error: (err) => {
+        this.errorMsg.set(err.error?.message || 'No se pudieron cargar los mensajes.');
+      }
+    });
+  }
+
+  crearSala() {
+    const currentClub = this.club();
+    const nombre = this.nuevaSalaNombre().trim();
+    if (!currentClub || !nombre) return;
+
+    this.clubesService
+      .createSala(currentClub.id_club, {
+        nombre,
+        descripcion: this.nuevaSalaDesc().trim(),
+        es_spoilers: this.nuevaSalaSpoilers()
+      })
+      .subscribe({
+        next: (salaCreada) => {
+          this.salas.update((lista) => [...lista, salaCreada]);
+          this.nuevaSalaNombre.set('');
+          this.nuevaSalaDesc.set('');
+          this.nuevaSalaSpoilers.set(false);
+          this.mostrarFormSala.set(false);
+          this.seleccionarSala(salaCreada.id_sala);
+        },
+        error: (err) => {
+          this.errorMsg.set(err.error?.message || 'No se pudo crear la sala.');
+        }
+      });
+  }
+
+  eliminarSala(idSala: number) {
+    const currentClub = this.club();
+    if (!currentClub) return;
+
+    const confirmado = confirm('¿Eliminar esta sala y todos sus mensajes?');
+    if (!confirmado) return;
+
+    this.clubesService.deleteSala(currentClub.id_club, idSala).subscribe({
+      next: () => {
+        const restantes = this.salas().filter((s) => s.id_sala !== idSala);
+        this.salas.set(restantes);
+        if (restantes.length > 0) {
+          this.seleccionarSala(restantes[0].id_sala);
+        } else {
+          this.salaActivaId.set(null);
+          this.mensajes.set([]);
+        }
+      },
+      error: (err) => {
+        this.errorMsg.set(err.error?.message || 'No se pudo eliminar la sala.');
+      }
+    });
+  }
+
   publicarMensaje() {
     const currentClub = this.club();
     const contenido = this.nuevoMensaje().trim();
     if (!currentClub || !contenido) return;
 
-    this.clubesService.createMensaje(currentClub.id_club, contenido).subscribe({
-      next: (msgGuardado) => {
-        this.mensajes.update((lista) => [msgGuardado, ...lista]);
-        this.nuevoMensaje.set('');
+    const idSala = this.salaActivaId();
+
+    this.clubesService
+      .createMensaje(currentClub.id_club, contenido, idSala, this.mensajeImportante())
+      .subscribe({
+        next: (msgGuardado) => {
+          this.mensajes.update((lista) =>
+            [msgGuardado, ...lista].sort((a, b) => (b.es_importante ?? 0) - (a.es_importante ?? 0))
+          );
+          if (idSala) {
+            this.salas.update((lista) =>
+              lista.map((s) =>
+                s.id_sala === idSala ? { ...s, total_mensajes: s.total_mensajes + 1 } : s
+              )
+            );
+          }
+          this.nuevoMensaje.set('');
+          this.mensajeImportante.set(false);
+        },
+        error: (err) => {
+          this.errorMsg.set(err.error?.message || 'No se pudo publicar el comentario.');
+        }
+      });
+  }
+
+  puedeBorrarMensaje(msg: MensajeForo): boolean {
+    const user = this.authService.currentUser();
+    if (!user) return false;
+    return this.esCreador() || msg.id_usuario === user.id_usuario;
+  }
+
+  eliminarMensaje(msg: MensajeForo) {
+    const currentClub = this.club();
+    if (!currentClub) return;
+
+    const confirmado = confirm('¿Seguro que quieres eliminar este mensaje?');
+    if (!confirmado) return;
+
+    this.clubesService.deleteMensaje(currentClub.id_club, msg.id_mensaje).subscribe({
+      next: () => {
+        this.mensajes.update((lista) => lista.filter((m) => m.id_mensaje !== msg.id_mensaje));
+        if (msg.id_sala) {
+          this.salas.update((lista) =>
+            lista.map((s) =>
+              s.id_sala === msg.id_sala
+                ? { ...s, total_mensajes: Math.max(0, s.total_mensajes - 1) }
+                : s
+            )
+          );
+        }
       },
       error: (err) => {
-        this.errorMsg.set(err.error?.message || 'No se pudo publicar el comentario.');
+        this.errorMsg.set(err.error?.message || 'No se pudo eliminar el mensaje.');
       }
     });
   }
+
 
   unirse() {
     const currentClub = this.club();
@@ -214,8 +406,8 @@ export class ClubDetalle implements OnInit {
 
     this.clubesService.unirseClub(currentClub.id_club).subscribe({
       next: (res) => {
-        this.esMiembro.set(true);
-        this.feedbackMsg.set(res.message || 'Te has unido al club correctamente.');
+        this.estadoMembresia.set(res.estado === 'pendiente' ? 'pendiente' : 'activo');
+        this.feedbackMsg.set(res.message || 'Solicitud procesada correctamente.');
         this.cargarClub(currentClub.id_club);
         this.procesando.set(false);
       },
@@ -236,7 +428,7 @@ export class ClubDetalle implements OnInit {
 
     this.clubesService.salirClub(currentClub.id_club).subscribe({
       next: (res) => {
-        this.esMiembro.set(false);
+        this.estadoMembresia.set(null);
         this.feedbackMsg.set(res.message || 'Has salido del club.');
         this.cargarClub(currentClub.id_club);
         this.procesando.set(false);
