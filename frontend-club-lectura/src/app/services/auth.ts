@@ -70,7 +70,7 @@ export class AuthService {
 updatePerfil(data: {
   nombre: string;
   email: string;
-  currentPassword: string;
+  currentPassword?: string;
   password?: string;
   biografia: string;
   avatar_url: string;

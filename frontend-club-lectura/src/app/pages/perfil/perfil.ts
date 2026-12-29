@@ -32,10 +32,10 @@ export class Perfil implements OnInit {
   readonly perfilForm = this.fb.nonNullable.group({
     nombre: ['', [Validators.required, Validators.minLength(2)]],
     email: ['', [Validators.required, Validators.email]],
-    currentPassword: ['', Validators.required],
+    currentPassword: [''],
     password: [''],
     biografia: [''],
-    avatar_url: ['/avatars/avatar-1.png']
+    avatar_url: ['/avatars/default.png']
   });
 
   ngOnInit(): void {
@@ -50,7 +50,6 @@ export class Perfil implements OnInit {
     });
   }
 
-
   private cargarFormulario(user: Usuario): void {
     this.perfilForm.patchValue({
       nombre: user.nombre,
@@ -60,6 +59,13 @@ export class Perfil implements OnInit {
       biografia: user.biografia ?? '',
       avatar_url: user.avatar_url || this.avataresDisponibles[0]
     });
+  }
+
+  requiereContrasenaActual(): boolean {
+    const user = this.usuario();
+    if (!user) return false;
+    const { email, password } = this.perfilForm.getRawValue();
+    return email.trim().toLowerCase() !== user.email.toLowerCase() || password.trim().length > 0;
   }
 
   activarEdicion(): void {
@@ -83,15 +89,23 @@ export class Perfil implements OnInit {
   guardarCambios(): void {
     if (this.perfilForm.invalid) return;
 
+    const formVal = this.perfilForm.getRawValue();
+
+    if (this.requiereContrasenaActual() && !formVal.currentPassword.trim()) {
+      this.mensajeError.set(
+        'Debes introducir tu contraseña actual para cambiar el correo o la contraseña.'
+      );
+      return;
+    }
+
     this.guardando.set(true);
     this.mensajeExito.set('');
     this.mensajeError.set('');
 
-    const formVal = this.perfilForm.getRawValue();
     const payload = {
       nombre: formVal.nombre,
       email: formVal.email,
-      currentPassword: formVal.currentPassword,
+      currentPassword: formVal.currentPassword.trim() || undefined,
       password: formVal.password.trim() || undefined,
       biografia: formVal.biografia,
       avatar_url: formVal.avatar_url
@@ -111,4 +125,5 @@ export class Perfil implements OnInit {
       }
     });
   }
+
 }

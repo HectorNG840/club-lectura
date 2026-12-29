@@ -52,6 +52,77 @@ const createHito = async (req, res) => {
   }
 };
 
+const updateHito = async (req, res) => {
+  const { id: idClub, idHito } = req.params;
+  const { titulo, descripcion = '', fecha_objetivo } = req.body;
+  const idUsuario = req.usuario.id_usuario;
+
+  if (!titulo?.trim() || !fecha_objetivo) {
+    return res.status(400).json({ message: 'Título y fecha límite son obligatorios.' });
+  }
+
+  try {
+    const [clubes] = await pool.query('SELECT id_creador FROM Clubes WHERE id_club = ?', [idClub]);
+    if (clubes.length === 0) {
+      return res.status(404).json({ message: 'Club no encontrado.' });
+    }
+    if (clubes[0].id_creador !== idUsuario) {
+      return res.status(403).json({ message: 'Solo el coordinador puede editar hitos.' });
+    }
+
+    const [result] = await pool.query(
+      `UPDATE eventos_hitos
+       SET titulo = ?, descripcion = ?, fecha_limite = ?
+       WHERE id_hito = ? AND id_club = ?`,
+      [titulo.trim(), descripcion.trim(), fecha_objetivo, idHito, idClub]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Hito no encontrado.' });
+    }
+
+    return res.json({
+      id_hito: Number(idHito),
+      titulo: titulo.trim(),
+      descripcion: descripcion.trim(),
+      fecha_objetivo
+    });
+  } catch (error) {
+    console.error('Error al actualizar hito:', error);
+    return res.status(500).json({ message: 'Error al actualizar el hito.' });
+  }
+};
+
+const deleteHito = async (req, res) => {
+  const { id: idClub, idHito } = req.params;
+  const idUsuario = req.usuario.id_usuario;
+
+  try {
+    const [clubes] = await pool.query('SELECT id_creador FROM Clubes WHERE id_club = ?', [idClub]);
+    if (clubes.length === 0) {
+      return res.status(404).json({ message: 'Club no encontrado.' });
+    }
+    if (clubes[0].id_creador !== idUsuario) {
+      return res.status(403).json({ message: 'Solo el coordinador puede eliminar hitos.' });
+    }
+
+    const [result] = await pool.query(
+      'DELETE FROM eventos_hitos WHERE id_hito = ? AND id_club = ?',
+      [idHito, idClub]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Hito no encontrado.' });
+    }
+
+    return res.json({ message: 'Hito eliminado correctamente.' });
+  } catch (error) {
+    console.error('Error al eliminar hito:', error);
+    return res.status(500).json({ message: 'Error al eliminar el hito.' });
+  }
+};
+
+
 const tieneAccesoAlForo = async (idClub, idUsuario) => {
   const [clubInfo] = await pool.query(
     'SELECT id_creador FROM Clubes WHERE id_club = ?',
@@ -308,5 +379,7 @@ module.exports = {
   deleteSala,
   getMensajes,
   createMensaje,
-  deleteMensaje
+  deleteMensaje,
+  updateHito,
+  deleteHito
 };

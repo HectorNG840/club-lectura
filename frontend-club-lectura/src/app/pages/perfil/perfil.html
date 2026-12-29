@@ -28,7 +28,7 @@
           <div class="c-perfil__banner" aria-hidden="true"></div>
           <div class="c-perfil__identity-body">
             <img
-              [src]="(editando() ? perfilForm.value.avatar_url : user.avatar_url) || '/avatars/avatar-1.png'"
+              [src]="(editando() ? perfilForm.value.avatar_url : user.avatar_url) || '/avatars/default.png'"
               [alt]="'Avatar de ' + user.nombre"
               class="c-perfil__avatar"
             />
@@ -65,7 +65,14 @@
               </div>
 
               <div class="c-perfil__field">
-                <label for="currentPassword">Contraseña actual (obligatoria para guardar cambios)</label>
+                <label for="currentPassword">
+                  Contraseña actual
+                  @if (requiereContrasenaActual()) {
+                    <span>(obligatoria para cambiar correo o contraseña)</span>
+                  } @else {
+                    <span>(solo necesaria si cambias tu correo o contraseña)</span>
+                  }
+                </label>
                 <input
                   id="currentPassword"
                   type="password"
@@ -74,6 +81,7 @@
                   autocomplete="current-password"
                 />
               </div>
+
 
               <div class="c-perfil__field">
                 <label for="password">Nueva contraseña (opcional)</label>

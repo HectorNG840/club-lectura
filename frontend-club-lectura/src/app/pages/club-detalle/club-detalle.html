@@ -234,6 +234,17 @@
         <i class="bi bi-chat-left-text"></i> Foro ({{ mensajes().length }})
       </button>
 
+      @if (puedeAccederContenido()) {
+        <button
+          type="button"
+          class="c-tabs__btn"
+          [class.is-active]="tabActiva() === 'miembros'"
+          (click)="cambiarTab('miembros')"
+        >
+          <i class="bi bi-people"></i> Miembros ({{ miembros().length }})
+        </button>
+      }
+
       @if (esCreador()) {
         <button
           type="button"
@@ -244,6 +255,7 @@
           <i class="bi bi-person-check"></i> Solicitudes ({{ solicitudes().length }})
         </button>
       }
+
     </nav>
 
     @if (tabActiva() === 'lectura') {
@@ -277,7 +289,7 @@
             <button
               type="button"
               class="c-btn c-btn--accent"
-              (click)="mostrarFormHito.set(!mostrarFormHito())"
+              (click)="mostrarFormHito() ? cancelarFormHito() : mostrarFormHito.set(true)"
             >
               <i class="bi bi-plus-lg"></i> Nuevo Hito
             </button>
@@ -285,7 +297,7 @@
         </div>
 
         @if (mostrarFormHito()) {
-          <form class="c-inline-form" (ngSubmit)="agregarHito()">
+          <form class="c-inline-form" (ngSubmit)="guardarHito()">
             <div class="c-inline-form__row">
               <input
                 type="text"
@@ -298,7 +310,7 @@
               <input
                 type="date"
                 name="hitoFecha"
-                [min]="fechaMinima"
+                [min]="editandoHitoId() ? null : fechaMinima"
                 [ngModel]="nuevoHitoFecha()"
                 (ngModelChange)="nuevoHitoFecha.set($event)"
                 required
@@ -312,10 +324,12 @@
               placeholder="Descripción breve del hito..."
             ></textarea>
             <div class="c-inline-form__actions">
-              <button type="button" class="c-detail__btn-outline" (click)="mostrarFormHito.set(false)">
+              <button type="button" class="c-detail__btn-outline" (click)="cancelarFormHito()">
                 Cancelar
               </button>
-              <button type="submit" class="c-btn c-btn--primary">Guardar hito</button>
+              <button type="submit" class="c-btn c-btn--primary">
+                {{ editandoHitoId() ? 'Guardar cambios' : 'Guardar hito' }}
+              </button>
             </div>
             @if (errorHito()) {
               <p class="c-detail__alert c-detail__alert--error">{{ errorHito() }}</p>
@@ -333,8 +347,36 @@
                   <i class="bi bi-check-lg"></i>
                 </span>
                 <div class="c-timeline__card">
-                  <span class="c-timeline__date">{{ formatearFecha(hito.fecha_objetivo) }}</span>
-                  <h3 class="c-timeline__title">{{ hito.titulo }}</h3>
+                  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem;">
+                    <div>
+                      <span class="c-timeline__date">{{ formatearFecha(hito.fecha_objetivo) }}</span>
+                      <h3 class="c-timeline__title">{{ hito.titulo }}</h3>
+                    </div>
+
+                    @if (esCreador()) {
+                      <div style="display: flex; gap: 0.4rem;">
+                        <button
+                          type="button"
+                          class="c-detail__btn-outline"
+                          (click)="abrirEdicionHito(hito)"
+                          title="Editar hito"
+                          aria-label="Editar hito"
+                        >
+                          <i class="bi bi-pencil"></i>
+                        </button>
+                        <button
+                          type="button"
+                          class="c-detail__btn-danger"
+                          (click)="eliminarHito(hito)"
+                          title="Eliminar hito"
+                          aria-label="Eliminar hito"
+                        >
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </div>
+                    }
+                  </div>
+
                   @if (hito.descripcion) {
                     <p class="c-timeline__desc">{{ hito.descripcion }}</p>
                   }
@@ -345,6 +387,7 @@
         }
       </div>
     }
+
 
     @if (tabActiva() === 'foro') {
       <div class="c-detail__card">
@@ -522,6 +565,58 @@
       </div>
     }
 
+    @if (puedeAccederContenido() && tabActiva() === 'miembros') {
+      <div class="c-detail__card">
+        <h2 class="c-detail__section-title">Lectores del club</h2>
+
+        @if (miembros().length === 0) {
+          <p class="c-empty-tab">No hay miembros activos todavía.</p>
+        } @else {
+          <div class="c-forum-list">
+            @for (miembro of miembros(); track miembro.id_usuario) {
+              <div class="c-member-item">
+                <div class="c-member-item__info">
+                  @if (miembro.avatar_url) {
+                    <img
+                      class="c-member-item__avatar"
+                      [src]="miembro.avatar_url"
+                      [alt]="'Foto de perfil de ' + miembro.nombre"
+                    />
+                  } @else {
+                    <div class="c-member-item__avatar c-member-item__avatar--placeholder" aria-hidden="true">
+                      {{ miembro.nombre.charAt(0).toUpperCase() }}
+                    </div>
+                  }
+
+                  <div>
+                    <strong>{{ miembro.nombre }}</strong>
+                    @if (miembro.es_creador) {
+                      <span class="c-detail__creator-tag" style="margin-left: 0.5rem;">
+                        <i class="bi bi-star-fill"></i> Coordinador
+                      </span>
+                    }
+                    <div class="c-member-item__email">{{ miembro.email }}</div>
+                  </div>
+                </div>
+
+                @if (esCreador() && !miembro.es_creador) {
+                  <button
+                    type="button"
+                    class="c-detail__btn-danger"
+                    (click)="expulsar(miembro)"
+                    [disabled]="procesando()"
+                  >
+                    <i class="bi bi-person-x"></i> Expulsar
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+
+
 
 
     @if (esCreador() && tabActiva() === 'solicitudes') {
@@ -533,11 +628,26 @@
         } @else {
           <div class="c-forum-list">
             @for (sol of solicitudes(); track sol.id_usuario) {
-              <div class="c-forum-item" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
-                <div>
-                  <strong>{{ sol.nombre }}</strong>
-                  <div style="font-size: 0.85rem; color: var(--color-text-muted);">{{ sol.email }}</div>
+              <div class="c-forum-item c-member-item">
+                <div class="c-member-item__info">
+                  @if (sol.avatar_url) {
+                    <img
+                      class="c-member-item__avatar"
+                      [src]="sol.avatar_url"
+                      [alt]="'Foto de perfil de ' + sol.nombre"
+                    />
+                  } @else {
+                    <div class="c-member-item__avatar c-member-item__avatar--placeholder" aria-hidden="true">
+                      {{ sol.nombre.charAt(0).toUpperCase() }}
+                    </div>
+                  }
+
+                  <div>
+                    <strong>{{ sol.nombre }}</strong>
+                    <div class="c-member-item__email">{{ sol.email }}</div>
+                  </div>
                 </div>
+
                 <div style="display: flex; gap: 0.5rem;">
                   <button
                     type="button"

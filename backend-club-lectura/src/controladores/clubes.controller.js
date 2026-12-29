@@ -44,7 +44,7 @@ const getClubes = async (req, res) => {
         (SELECT COUNT(*) FROM Usuarios_Clubes uc WHERE uc.id_club = c.id_club AND uc.estado = 'activo') AS total_miembros
       FROM Clubes c
       JOIN Usuarios u ON c.id_creador = u.id_usuario
-      WHERE 1=1
+      WHERE c.estado = 'activo'
     `;
     const params = [];
 
@@ -89,7 +89,14 @@ const getClubById = async (req, res) => {
       return res.status(404).json({ message: 'Club no encontrado' });
     }
 
-    res.json(rows[0]);
+    const club = rows[0];
+    const esAdmin = req.usuario?.rol === 'admin';
+
+    if (club.estado === 'suspendido' && !esAdmin) {
+      return res.status(403).json({ message: 'Este club está suspendido temporalmente por la administración.' });
+    }
+
+    res.json(club);
   } catch (error) {
     console.error('Error al obtener el club:', error);
     res.status(500).json({ message: 'Error interno al obtener el detalle del club' });
@@ -265,11 +272,14 @@ const getMisClubes = async (req, res) => {
   try {
     const [rows] = await pool.query(
       `SELECT c.*, u.nombre AS creador_nombre,
-              (SELECT COUNT(*) FROM Usuarios_Clubes uc WHERE uc.id_club = c.id_club) AS total_miembros
+              (SELECT COUNT(*) FROM Usuarios_Clubes uc WHERE uc.id_club = c.id_club AND uc.estado = 'activo') AS total_miembros
        FROM Clubes c
        JOIN Usuarios u ON c.id_creador = u.id_usuario
-       WHERE c.id_creador = ?
-          OR c.id_club IN (SELECT id_club FROM Usuarios_Clubes WHERE id_usuario = ?)
+       WHERE c.estado = 'activo'
+         AND (
+           c.id_creador = ?
+           OR c.id_club IN (SELECT id_club FROM Usuarios_Clubes WHERE id_usuario = ? AND estado = 'activo')
+         )
        ORDER BY c.fecha_creacion DESC`,
       [idUsuario, idUsuario]
     );
@@ -343,6 +353,92 @@ const responderSolicitud = async (req, res) => {
   }
 };
 
+const getMiembrosClub = async (req, res) => {
+  const idClub = req.params.id;
+  const idUsuario = req.usuario.id_usuario;
+
+  try {
+    const [clubInfo] = await pool.query(
+      'SELECT id_creador FROM Clubes WHERE id_club = ?',
+      [idClub]
+    );
+    if (clubInfo.length === 0) {
+      return res.status(404).json({ message: 'Club no encontrado.' });
+    }
+
+    const esCreador = clubInfo[0].id_creador === idUsuario;
+
+    if (!esCreador) {
+      const [membresia] = await pool.query(
+        `SELECT estado FROM Usuarios_Clubes
+         WHERE id_club = ? AND id_usuario = ? AND estado = 'activo'`,
+        [idClub, idUsuario]
+      );
+      if (membresia.length === 0) {
+        return res.status(403).json({
+          message: 'Debes ser miembro activo para ver los lectores del club.'
+        });
+      }
+    }
+
+    const [rows] = await pool.query(
+      `SELECT u.id_usuario, u.nombre, u.email, u.avatar_url,
+              (u.id_usuario = c.id_creador) AS es_creador
+       FROM Usuarios_Clubes uc
+       JOIN Usuarios u ON uc.id_usuario = u.id_usuario
+       JOIN Clubes c ON uc.id_club = c.id_club
+       WHERE uc.id_club = ? AND uc.estado = 'activo'
+       ORDER BY es_creador DESC, u.nombre ASC`,
+      [idClub]
+    );
+
+    return res.json(rows);
+  } catch (error) {
+    console.error('Error al obtener miembros:', error);
+    return res.status(500).json({ message: 'Error al obtener la lista de miembros.' });
+  }
+};
+
+const expulsarMiembro = async (req, res) => {
+  const { id: idClub, idUsuario: idObjetivo } = req.params;
+  const idCoordinador = req.usuario.id_usuario;
+
+  try {
+    const [clubInfo] = await pool.query(
+      'SELECT id_creador FROM Clubes WHERE id_club = ?',
+      [idClub]
+    );
+    if (clubInfo.length === 0) {
+      return res.status(404).json({ message: 'Club no encontrado.' });
+    }
+    if (clubInfo[0].id_creador !== idCoordinador) {
+      return res.status(403).json({
+        message: 'Solo el coordinador puede expulsar miembros.'
+      });
+    }
+    if (Number(idObjetivo) === idCoordinador) {
+      return res.status(400).json({
+        message: 'El coordinador no puede expulsarse a sí mismo.'
+      });
+    }
+
+    const [result] = await pool.query(
+      `DELETE FROM Usuarios_Clubes
+       WHERE id_club = ? AND id_usuario = ? AND estado = 'activo'`,
+      [idClub, idObjetivo]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Miembro no encontrado en este club.' });
+    }
+
+    return res.json({ message: 'Miembro expulsado del club correctamente.' });
+  } catch (error) {
+    console.error('Error al expulsar miembro:', error);
+    return res.status(500).json({ message: 'Error al expulsar al miembro.' });
+  }
+};
+
 
 module.exports = {
   getClubes,
@@ -354,5 +450,7 @@ module.exports = {
   unirseClub,
   getMisClubes,
   getSolicitudesClub,
-  responderSolicitud
+  responderSolicitud,
+  getMiembrosClub,
+  expulsarMiembro
 };

@@ -63,6 +63,13 @@ export interface MensajeForo {
   fecha: string;
   autor: string;
 }
+export interface MiembroClub {
+  id_usuario: number;
+  nombre: string;
+  email: string;
+  avatar_url?: string | null;
+  es_creador: number;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -131,6 +138,19 @@ export class ClubesService {
     return this.http.post<Hito>(`${this.apiUrl}/${idClub}/hitos`, hito);
   }
 
+  updateHito(
+    idClub: number,
+    idHito: number,
+    payload: { titulo: string; descripcion: string; fecha_objetivo: string }
+  ) {
+    return this.http.put<Hito>(`${this.apiUrl}/${idClub}/hitos/${idHito}`, payload);
+  }
+
+  deleteHito(idClub: number, idHito: number) {
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/${idClub}/hitos/${idHito}`);
+  }
+
+
   getSalas(idClub: number) {
     return this.http.get<SalaForo[]>(`${this.apiUrl}/${idClub}/salas`);
   }
@@ -172,5 +192,15 @@ export class ClubesService {
 
   getMisClubes() {
     return this.http.get<Club[]>(`${this.apiUrl}/mis-clubes`);
+  }
+
+  getMiembros(idClub: number) {
+    return this.http.get<MiembroClub[]>(`${this.apiUrl}/${idClub}/miembros`);
+  }
+
+  expulsarMiembro(idClub: number, idUsuario: number) {
+    return this.http.delete<{ message: string }>(
+      `${this.apiUrl}/${idClub}/miembros/${idUsuario}`
+    );
   }
 }

@@ -19,9 +19,20 @@
         />
       </form>
 
+      @if (authService.isLoggedIn() && authService.currentUser()?.rol === 'admin') {
+        <a routerLink="/admin" routerLinkActive="is-active" class="c-nav__link">
+          <i class="bi bi-shield-lock"></i> Administración
+        </a>
+      }
+
       <div class="c-header__actions">
         @if (authService.currentUser(); as user) {
-          <button type="button" class="c-header__icon-btn" aria-label="Notificaciones" title="Notificaciones">
+          <button
+            type="button"
+            class="c-header__icon-btn"
+            aria-label="Notificaciones"
+            title="Notificaciones"
+          >
             <i class="bi bi-bell"></i>
           </button>
 
@@ -32,7 +43,7 @@
             title="Ir a mi perfil"
           >
             <img
-              [src]="user.avatar_url || '/avatars/avatar-1.png'"
+              [src]="user.avatar_url || '/avatars/default.png'"
               [alt]="'Avatar de ' + user.nombre"
               class="c-header__avatar"
             />
@@ -49,7 +60,12 @@
             <i class="bi bi-box-arrow-right"></i>
           </button>
         } @else {
-          <a routerLink="/login" class="c-header__icon-btn" aria-label="Iniciar sesión" title="Iniciar sesión">
+          <a
+            routerLink="/login"
+            class="c-header__icon-btn"
+            aria-label="Iniciar sesión"
+            title="Iniciar sesión"
+          >
             <i class="bi bi-person-circle"></i>
           </a>
         }
@@ -60,8 +76,12 @@
   <nav class="c-header__subnav" aria-label="Navegación principal">
     <div class="o-container c-header__subnav-inner">
       <a routerLink="/mis-clubes" routerLinkActive="is-active" class="c-header__link">Mis Clubes</a>
-      <a routerLink="/clubes" routerLinkActive="is-active" class="c-header__link">Explorar Clubes</a>
-      <a routerLink="/directorio" routerLinkActive="is-active" class="c-header__link">Directorio de Clubes</a>
+      <a routerLink="/clubes" routerLinkActive="is-active" class="c-header__link"
+        >Explorar Clubes</a
+      >
+      <a routerLink="/directorio" routerLinkActive="is-active" class="c-header__link"
+        >Directorio de Clubes</a
+      >
       <a routerLink="/foros" routerLinkActive="is-active" class="c-header__link">Foros Globales</a>
     </div>
   </nav>

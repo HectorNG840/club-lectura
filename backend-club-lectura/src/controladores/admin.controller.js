@@ -1,6 +1,5 @@
 const pool = require('../config/db');
 
-// 1. Métricas generales para las tarjetas del panel
 const getMetricas = async (req, res) => {
   try {
     const [[{ totalUsuarios }]] = await pool.query('SELECT COUNT(*) AS totalUsuarios FROM Usuarios');
@@ -14,7 +13,7 @@ const getMetricas = async (req, res) => {
   }
 };
 
-// 2. Listado de usuarios (incluye 'activo' y omite 'password_hash')
+
 const getUsuarios = async (req, res) => {
   try {
     const [rows] = await pool.query(
@@ -27,7 +26,6 @@ const getUsuarios = async (req, res) => {
   }
 };
 
-// 3. Cambiar rol de un usuario ('lector', 'coordinador', 'admin')
 const cambiarRol = async (req, res) => {
   const { id } = req.params;
   const { rol } = req.body;
@@ -54,7 +52,6 @@ const cambiarRol = async (req, res) => {
   }
 };
 
-// 4. Bloquear o desbloquear un usuario (campo 'activo')
 const cambiarEstadoUsuario = async (req, res) => {
   const { id } = req.params;
   const { activo } = req.body;
@@ -87,7 +84,6 @@ const cambiarEstadoUsuario = async (req, res) => {
 };
 
 
-// 5. Eliminar un usuario
 const eliminarUsuario = async (req, res) => {
   const { id } = req.params;
 
@@ -108,7 +104,6 @@ const eliminarUsuario = async (req, res) => {
   }
 };
 
-// 6. Eliminar cualquier club (moderación global)
 const eliminarClub = async (req, res) => {
   const { id } = req.params;
 
@@ -129,11 +124,75 @@ const eliminarClub = async (req, res) => {
   }
 };
 
+const getClubesAdmin = async (req, res) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT c.id_club, c.nombre, c.genero, c.privacidad,
+             COALESCE(c.estado, 'activo') AS estado,
+             DATE_FORMAT(c.fecha_creacion, '%d/%m/%Y') AS fecha_creacion,
+             u.nombre AS creador_nombre,
+             (SELECT COUNT(*) FROM Usuarios_Clubes uc
+              WHERE uc.id_club = c.id_club AND uc.estado = 'activo') AS total_miembros
+      FROM Clubes c
+      LEFT JOIN Usuarios u ON c.id_creador = u.id_usuario
+      ORDER BY c.id_club DESC
+    `);
+    return res.json(rows);
+  } catch (error) {
+    console.error('Error al obtener clubes (admin):', error);
+    return res.status(500).json({ message: 'Error al obtener la lista de clubes.' });
+  }
+};
+
+const toggleEstadoClubAdmin = async (req, res) => {
+  const { id } = req.params;
+  const { estado } = req.body;
+
+  if (!['activo', 'suspendido'].includes(estado)) {
+    return res.status(400).json({ message: 'Estado no válido.' });
+  }
+
+  try {
+    const [result] = await pool.query(
+      'UPDATE Clubes SET estado = ? WHERE id_club = ?',
+      [estado, id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Club no encontrado.' });
+    }
+
+    return res.json({ message: `Estado del club actualizado a ${estado}.`, estado });
+  } catch (error) {
+    console.error('Error al actualizar estado del club:', error);
+    return res.status(500).json({ message: 'Error al actualizar el estado del club.' });
+  }
+};
+
+const deleteClubAdmin = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const [result] = await pool.query('DELETE FROM Clubes WHERE id_club = ?', [id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Club no encontrado.' });
+    }
+    return res.json({ message: 'Club eliminado correctamente.' });
+  } catch (error) {
+    console.error('Error al eliminar club (admin):', error);
+    return res.status(500).json({ message: 'Error al eliminar el club.' });
+  }
+};
+
+
 module.exports = {
   getMetricas,
   getUsuarios,
   cambiarRol,
   cambiarEstadoUsuario,
   eliminarUsuario,
-  eliminarClub
+  eliminarClub,
+  getClubesAdmin,
+  toggleEstadoClubAdmin,
+  deleteClubAdmin
 };

@@ -18,6 +18,17 @@ export interface UsuarioAdmin {
   fecha_registro: string;
 }
 
+export interface ClubAdmin {
+  id_club: number;
+  nombre: string;
+  genero: string;
+  privacidad: 'publico' | 'privado';
+  estado: 'activo' | 'suspendido';
+  fecha_creacion: string;
+  creador_nombre?: string;
+  total_miembros: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -48,4 +59,17 @@ export class AdminService {
   eliminarClub(idClub: number): Observable<{ message: string }> {
     return this.http.delete<{ message: string }>(`${this.apiUrl}/clubes/${idClub}`);
   }
+
+  getClubes() {
+    return this.http.get<ClubAdmin[]>(`${this.apiUrl}/clubes`);
+  }
+
+  cambiarEstadoClub(idClub: number, estado: 'activo' | 'suspendido') {
+    return this.http.put<{ message: string; estado: string }>(
+      `${this.apiUrl}/clubes/${idClub}/estado`,
+      { estado }
+    );
+  }
+
+
 }

@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AdminService, MetricasAdmin, UsuarioAdmin } from '../../services/admin';
+import { AdminService, MetricasAdmin, UsuarioAdmin, ClubAdmin } from '../../services/admin';
 
 @Component({
   selector: 'app-admin',
@@ -15,6 +15,7 @@ export class AdminComponent implements OnInit {
 
   metricas = signal<MetricasAdmin>({ totalUsuarios: 0, totalClubes: 0, totalMensajes: 0 });
   usuarios = signal<UsuarioAdmin[]>([]);
+  clubes = signal<ClubAdmin[]>([]);
   cargando = signal<boolean>(true);
   mensaje = signal<string>('');
   error = signal<string>('');
@@ -41,6 +42,11 @@ export class AdminComponent implements OnInit {
         this.error.set('No se pudo cargar el listado de usuarios.');
         this.cargando.set(false);
       }
+    });
+
+    this.adminService.getClubes().subscribe({
+      next: (data) => this.clubes.set(data),
+      error: () => this.error.set('No se pudo cargar el listado de clubes.')
     });
   }
 
@@ -74,6 +80,29 @@ export class AdminComponent implements OnInit {
         this.cargarDatos();
       },
       error: () => this.error.set('Error al eliminar el usuario.')
+    });
+  }
+
+  onToggleEstadoClub(club: ClubAdmin): void {
+    const nuevoEstado = club.estado === 'activo' ? 'suspendido' : 'activo';
+    this.adminService.cambiarEstadoClub(club.id_club, nuevoEstado).subscribe({
+      next: (res) => {
+        this.mensaje.set(res.message);
+        this.cargarDatos();
+      },
+      error: () => this.error.set('Error al cambiar el estado del club.')
+    });
+  }
+
+  onEliminarClub(club: ClubAdmin): void {
+    if (!confirm(`¿Seguro que quieres eliminar el club "${club.nombre}"?`)) return;
+
+    this.adminService.eliminarClub(club.id_club).subscribe({
+      next: (res) => {
+        this.mensaje.set(res.message);
+        this.cargarDatos();
+      },
+      error: () => this.error.set('Error al eliminar el club.')
     });
   }
 }

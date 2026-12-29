@@ -119,22 +119,64 @@ const getPerfil = async (req, res) => {
   }
 };
 
+const verificarCambioSensible = async ({ currentPassword, currentHash, cambiaEmail, cambiaPassword }) => {
+  if (!cambiaEmail && !cambiaPassword) return null;
+
+  if (!currentPassword?.trim()) {
+    return {
+      status: 400,
+      message: 'Debes introducir tu contraseña actual para cambiar el correo o la contraseña'
+    };
+  }
+
+const isPasswordValid = await bcrypt.compare(currentPassword.trim(), currentHash);
+  if (!isPasswordValid) {
+    return {
+      status: 401,
+      message: 'La contraseña actual no es correcta'
+    };
+  }
+
+  return null;
+};
+
+const emailEnUso = async (email, userId) => {
+  const [existing] = await pool.query(
+    'SELECT id_usuario FROM usuarios WHERE email = ? AND id_usuario != ?',
+    [email, userId]
+  );
+  return existing.length > 0;
+};
+
+const actualizarUsuario = async ({ userId, nombre, email, passwordHash, biografia, avatar_url }) => {
+  await pool.query(
+    'UPDATE usuarios SET nombre = ?, email = ?, password_hash = ?, biografia = ?, avatar_url = ? WHERE id_usuario = ?',
+    [nombre, email, passwordHash, biografia || null, avatar_url || null, userId]
+  );
+
+  const [updated] = await pool.query(
+    'SELECT id_usuario, nombre, email, rol, biografia, avatar_url, fecha_registro FROM usuarios WHERE id_usuario = ?',
+    [userId]
+  );
+
+  return updated[0];
+};
+
 const updatePerfil = async (req, res) => {
   const { nombre, email, currentPassword, password, biografia, avatar_url } = req.body;
   const userId = req.usuario.id_usuario;
 
-  if (!nombre || !nombre.trim() || !email || !email.trim()) {
+  const nombreLimpio = nombre?.trim();
+  const emailLimpio = email?.trim();
+  const nuevaPassword = password?.trim();
+
+  if (!nombreLimpio || !emailLimpio) {
     return res.status(400).json({ message: 'El nombre y el correo son obligatorios' });
   }
 
-  if (!currentPassword || !currentPassword.trim()) {
-    return res.status(400).json({ message: 'Debes introducir tu contraseña actual para guardar los cambios' });
-  }
-
   try {
-    // 1. Obtener el hash actual del usuario y comprobar la contraseña
     const [currentUserRows] = await pool.query(
-      'SELECT password_hash FROM usuarios WHERE id_usuario = ?',
+      'SELECT email, password_hash FROM usuarios WHERE id_usuario = ?',
       [userId]
     );
 
@@ -142,54 +184,45 @@ const updatePerfil = async (req, res) => {
       return res.status(404).json({ message: 'Usuario no encontrado' });
     }
 
-    const isPasswordValid = await bcrypt.compare(
-      currentPassword.trim(),
-      currentUserRows[0].password_hash
-    );
+    const usuarioActual = currentUserRows[0];
+    const cambiaEmail = emailLimpio.toLowerCase() !== usuarioActual.email.toLowerCase();
+    const cambiaPassword = Boolean(nuevaPassword);
 
-    if (!isPasswordValid) {
-      return res.status(401).json({ message: 'La contraseña actual no es correcta' });
+    const authError = await verificarCambioSensible({
+      currentPassword,
+      currentHash: usuarioActual.password_hash,
+      cambiaEmail,
+      cambiaPassword
+    });
+    if (authError) {
+      return res.status(authError.status).json({ message: authError.message });
     }
 
-    // 2. Comprobar si el correo ya lo usa otro usuario
-    const [existing] = await pool.query(
-      'SELECT id_usuario FROM usuarios WHERE email = ? AND id_usuario != ?',
-      [email.trim(), userId]
-    );
-    if (existing.length > 0) {
+    if (cambiaEmail && (await emailEnUso(emailLimpio, userId))) {
       return res.status(409).json({ message: 'Ese correo electrónico ya está en uso' });
     }
 
-    // 3. Actualizar perfil (con o sin nueva contraseña)
-    if (password && password.trim().length > 0) {
-      const salt = await bcrypt.genSalt(10);
-      const password_hash = await bcrypt.hash(password.trim(), salt);
+    const passwordHash = cambiaPassword
+      ? await bcrypt.hash(nuevaPassword, 10)
+      : usuarioActual.password_hash;
 
-      await pool.query(
-        'UPDATE usuarios SET nombre = ?, email = ?, password_hash = ?, biografia = ?, avatar_url = ? WHERE id_usuario = ?',
-        [nombre.trim(), email.trim(), password_hash, biografia || null, avatar_url || null, userId]
-      );
-    } else {
-      await pool.query(
-        'UPDATE usuarios SET nombre = ?, email = ?, biografia = ?, avatar_url = ? WHERE id_usuario = ?',
-        [nombre.trim(), email.trim(), biografia || null, avatar_url || null, userId]
-      );
-    }
-
-    const [updated] = await pool.query(
-      'SELECT id_usuario, nombre, email, rol, biografia, avatar_url, fecha_registro FROM usuarios WHERE id_usuario = ?',
-      [userId]
-    );
-
-    res.json({
-      message: 'Perfil actualizado correctamente',
-      usuario: updated[0]
+    const usuario = await actualizarUsuario({
+      userId,
+      nombre: nombreLimpio,
+      email: emailLimpio,
+      passwordHash,
+      biografia,
+      avatar_url
     });
+
+    return res.json({ message: 'Perfil actualizado correctamente', usuario });
   } catch (error) {
     console.error('Error en updatePerfil:', error);
-    res.status(500).json({ message: 'Error interno del servidor' });
+    return res.status(500).json({ message: 'Error interno del servidor' });
   }
 };
 
 
-module.exports = { register, login, getPerfil, updatePerfil };
+
+
+module.exports = { register, login, getPerfil, updatePerfil};

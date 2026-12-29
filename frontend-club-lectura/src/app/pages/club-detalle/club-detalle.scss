@@ -505,3 +505,42 @@
   cursor: pointer;
 }
 
+.c-member-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.c-member-item__info {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.c-member-item__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border, #e2e8f0);
+
+  &--placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-principal, #2b59c3);
+    color: #fff;
+    font-weight: 600;
+    font-size: 1rem;
+  }
+}
+
+.c-member-item__email {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+

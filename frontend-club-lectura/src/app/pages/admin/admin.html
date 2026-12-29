@@ -88,4 +88,65 @@
       </table>
     }
   </div>
+
+  <div class="admin__table-wrapper" style="margin-top: 1.5rem;">
+    <h2 class="admin__section-title">Gestión global de clubes</h2>
+
+    @if (cargando()) {
+      <p>Cargando clubes...</p>
+    } @else {
+      <table class="admin__table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Coordinador</th>
+            <th>Género</th>
+            <th>Miembros</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (club of clubes(); track club.id_club) {
+            <tr>
+              <td>#{{ club.id_club }}</td>
+              <td>{{ club.nombre }}</td>
+              <td>{{ club.creador_nombre || '—' }}</td>
+              <td>{{ club.genero }}</td>
+              <td>{{ club.total_miembros }}</td>
+              <td>
+                <span
+                  class="admin__badge"
+                  [class.admin__badge--blocked]="club.estado === 'suspendido'">
+                  {{ club.estado === 'activo' ? 'Activo' : 'Suspendido' }}
+                </span>
+              </td>
+              <td class="admin__actions">
+                <button
+                  type="button"
+                  class="admin__btn admin__btn--secondary"
+                  (click)="onToggleEstadoClub(club)">
+                  {{ club.estado === 'activo' ? 'Suspender' : 'Activar' }}
+                </button>
+                <button
+                  type="button"
+                  class="admin__btn admin__btn--danger"
+                  [attr.aria-label]="'Eliminar el club ' + club.nombre"
+                  (click)="onEliminarClub(club)">
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7">No hay clubes registrados todavía.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+
 </section>

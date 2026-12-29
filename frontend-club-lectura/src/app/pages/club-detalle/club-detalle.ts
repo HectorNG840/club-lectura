@@ -1,10 +1,10 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { Club, ClubesService, Hito, MensajeForo, SolicitudClub, SalaForo } from '../../services/clubes';
+import { Club, ClubesService, Hito, MensajeForo, SolicitudClub, SalaForo, MiembroClub } from '../../services/clubes';
 import { AuthService } from '../../services/auth';
 
-type TabClub = 'lectura' | 'hitos' | 'foro' | 'solicitudes';
+type TabClub = 'lectura' | 'hitos' | 'foro' | 'solicitudes' | 'miembros';
 
 @Component({
   selector: 'app-club-detalle',
@@ -24,6 +24,7 @@ export class ClubDetalle implements OnInit {
   readonly errorMsg = signal<string | null>(null);
   readonly feedbackMsg = signal<string | null>(null);
 
+  readonly miembros = signal<MiembroClub[]>([]);
   readonly estadoMembresia = signal<'activo' | 'pendiente' | null>(null);
   readonly solicitudes = signal<SolicitudClub[]>([]);
 
@@ -36,6 +37,8 @@ export class ClubDetalle implements OnInit {
   readonly nuevoHitoDesc = signal('');
   readonly fechaMinima = new Date().toLocaleDateString('en-CA');
   readonly errorHito = signal<string | null>(null);
+  readonly editandoHitoId = signal<number | null>(null);
+
 
   readonly editandoClub = signal(false);
   readonly editNombre = signal('');
@@ -93,6 +96,7 @@ export class ClubDetalle implements OnInit {
 
         if (this.puedeAccederContenido()) {
           this.cargarSalas(id);
+          this.cargarMiembros(id);
         } else {
           this.salas.set([]);
           this.salaActivaId.set(null);
@@ -120,6 +124,40 @@ export class ClubDetalle implements OnInit {
       next: (data) => this.solicitudes.set(data)
     });
   }
+
+  cargarMiembros(idClub: number) {
+    this.clubesService.getMiembros(idClub).subscribe({
+      next: (lista) => this.miembros.set(lista),
+      error: () => this.miembros.set([])
+    });
+  }
+
+  expulsar(miembro: MiembroClub) {
+    const currentClub = this.club();
+    if (!currentClub) return;
+
+    const confirmado = confirm(`¿Seguro que quieres expulsar a ${miembro.nombre} del club?`);
+    if (!confirmado) return;
+
+    this.procesando.set(true);
+    this.clubesService.expulsarMiembro(currentClub.id_club, miembro.id_usuario).subscribe({
+      next: () => {
+        this.miembros.update((lista) =>
+          lista.filter((m) => m.id_usuario !== miembro.id_usuario)
+        );
+        this.club.update((c) =>
+          c ? { ...c, total_miembros: Math.max(0, c.total_miembros - 1) } : c
+        );
+        this.feedbackMsg.set(`Se ha expulsado a ${miembro.nombre} del club.`);
+        this.procesando.set(false);
+      },
+      error: (err) => {
+        this.errorMsg.set(err.error?.message || 'No se pudo expulsar al miembro.');
+        this.procesando.set(false);
+      }
+    });
+  }
+
 
   gestionarSolicitud(idUsuario: number, accion: 'aceptar' | 'rechazar') {
     const currentClub = this.club();
@@ -233,6 +271,92 @@ export class ClubDetalle implements OnInit {
         }
       });
   }
+
+    abrirEdicionHito(hito: Hito) {
+    this.errorHito.set(null);
+    this.editandoHitoId.set(hito.id_hito);
+    this.nuevoHitoTitulo.set(hito.titulo);
+    this.nuevoHitoFecha.set(hito.fecha_objetivo);
+    this.nuevoHitoDesc.set(hito.descripcion || '');
+    this.mostrarFormHito.set(true);
+  }
+
+  cancelarFormHito() {
+    this.mostrarFormHito.set(false);
+    this.editandoHitoId.set(null);
+    this.nuevoHitoTitulo.set('');
+    this.nuevoHitoFecha.set('');
+    this.nuevoHitoDesc.set('');
+    this.errorHito.set(null);
+  }
+
+  guardarHito() {
+    const currentClub = this.club();
+    const titulo = this.nuevoHitoTitulo().trim();
+    const fecha_objetivo = this.nuevoHitoFecha();
+    const descripcion = this.nuevoHitoDesc().trim();
+
+    if (!currentClub || !titulo || !fecha_objetivo) {
+      this.errorHito.set('Título y fecha límite son obligatorios.');
+      return;
+    }
+
+    this.errorHito.set(null);
+    const idEdit = this.editandoHitoId();
+
+    if (idEdit) {
+      this.clubesService
+        .updateHito(currentClub.id_club, idEdit, { titulo, descripcion, fecha_objetivo })
+        .subscribe({
+          next: (hitoActualizado) => {
+            this.hitos.update((lista) =>
+              lista
+                .map((h) => (h.id_hito === idEdit ? hitoActualizado : h))
+                .sort((a, b) => a.fecha_objetivo.localeCompare(b.fecha_objetivo))
+            );
+            this.feedbackMsg.set('Hito actualizado correctamente.');
+            this.cancelarFormHito();
+          },
+          error: (err) => {
+            this.errorHito.set(err.error?.message || 'No se pudo actualizar el hito.');
+          }
+        });
+    } else {
+      this.clubesService
+        .createHito(currentClub.id_club, { titulo, descripcion, fecha_objetivo })
+        .subscribe({
+          next: (hitoCreado) => {
+            this.hitos.update((lista) =>
+              [...lista, hitoCreado].sort((a, b) => a.fecha_objetivo.localeCompare(b.fecha_objetivo))
+            );
+            this.feedbackMsg.set('Hito añadido correctamente.');
+            this.cancelarFormHito();
+          },
+          error: (err) => {
+            this.errorHito.set(err.error?.message || 'No se pudo guardar el hito.');
+          }
+        });
+    }
+  }
+
+  eliminarHito(hito: Hito) {
+    const currentClub = this.club();
+    if (!currentClub) return;
+
+    const confirmado = confirm(`¿Seguro que quieres eliminar el hito "${hito.titulo}"?`);
+    if (!confirmado) return;
+
+    this.clubesService.deleteHito(currentClub.id_club, hito.id_hito).subscribe({
+      next: () => {
+        this.hitos.update((lista) => lista.filter((h) => h.id_hito !== hito.id_hito));
+        this.feedbackMsg.set('Hito eliminado correctamente.');
+      },
+      error: (err) => {
+        this.errorMsg.set(err.error?.message || 'No se pudo eliminar el hito.');
+      }
+    });
+  }
+
 
   formatearFecha(fechaIso: string): string {
     const [anio, mes, dia] = fechaIso.split('-').map(Number);
