@@ -64,25 +64,40 @@ export class AuthService {
   }
 
   getPerfil() {
-  return this.http.get<Usuario>(`${this.apiUrl}/perfil`);
-}
+    return this.http.get<Usuario>(`${this.apiUrl}/perfil`);
+  }
 
-updatePerfil(data: {
-  nombre: string;
-  email: string;
-  currentPassword?: string;
-  password?: string;
-  biografia: string;
-  avatar_url: string;
-}) {
-  return this.http.put<{ message: string; usuario: Usuario }>(
-    `${this.apiUrl}/perfil`,
-    data
-  ).pipe(
-    tap((res) => {
-      localStorage.setItem('usuario', JSON.stringify(res.usuario));
-      this.currentUser.set(res.usuario);
-    })
-  );
-}
+  updatePerfil(data: {
+    nombre: string;
+    email: string;
+    currentPassword?: string;
+    password?: string;
+    biografia: string;
+    avatar_url: string;
+  }) {
+    return this.http.put<{ message: string; usuario: Usuario }>(
+      `${this.apiUrl}/perfil`,
+      data
+    ).pipe(
+      tap((res) => {
+        localStorage.setItem('usuario', JSON.stringify(res.usuario));
+        this.currentUser.set(res.usuario);
+      })
+    );
+  }
+
+  solicitarRecuperacion(email: string) {
+    return this.http.post<{ message: string }>(
+      `${this.apiUrl}/recuperar-password`,
+      { email }
+    );
+  }
+
+  restablecerPassword(token: string, password: string) {
+    return this.http.post<{ message: string }>(
+      `${this.apiUrl}/restablecer-password`,
+      { token, password }
+    );
+  }
+
 }

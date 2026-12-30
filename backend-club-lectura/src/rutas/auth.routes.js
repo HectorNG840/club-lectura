@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { register, login, getPerfil, updatePerfil } = require('../controladores/auth.controller');
+const { register, login, getPerfil, updatePerfil, solicitarRecuperacion, restablecerPassword } = require('../controladores/auth.controller');
 const { verifyToken } = require('../middlewares/auth.middleware');
 
 router.post('/register', register);
@@ -15,5 +15,9 @@ router.get('/me', verifyToken, (req, res) => {
 
 router.get('/perfil', verifyToken, getPerfil);
 router.put('/perfil', verifyToken, updatePerfil);
+
+router.post('/recuperar-password', solicitarRecuperacion);
+router.post('/restablecer-password', restablecerPassword);
+
 
 module.exports = router;

@@ -1,6 +1,9 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
+const crypto = require('crypto');
+const { enviarEmailRecuperacion } = require('../utils/mail.service');
+
 
 const register = async (req, res) => {
   const { nombre, email, password } = req.body;
@@ -222,7 +225,85 @@ const updatePerfil = async (req, res) => {
   }
 };
 
+const solicitarRecuperacion = async (req, res) => {
+  const email = req.body.email?.trim().toLowerCase();
+
+  if (!email) {
+    return res.status(400).json({ message: 'El correo electrónico es obligatorio.' });
+  }
+
+  try {
+    const [rows] = await pool.query('SELECT id_usuario FROM usuarios WHERE email = ?', [email]);
+
+    if (rows.length === 0) {
+      return res.json({
+        message: 'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.'
+      });
+    }
+
+    const token = crypto.randomBytes(32).toString('hex');
+    const expira = new Date(Date.now() + 60 * 60 * 1000);
+
+    await pool.query(
+      'UPDATE usuarios SET reset_token = ?, reset_token_expira = ? WHERE id_usuario = ?',
+      [token, expira, rows[0].id_usuario]
+    );
+
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:4200';
+    const resetLink = `${frontendUrl}/restablecer-password/${token}`;
+
+    await enviarEmailRecuperacion(email, resetLink);
+
+    return res.json({
+      message: 'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.'
+    });
+  } catch (error) {
+    console.error('Error en solicitarRecuperacion:', error);
+    return res.status(500).json({ message: 'Error al enviar el correo de recuperación.' });
+  }
+};
+
+const restablecerPassword = async (req, res) => {
+  const { token, password } = req.body;
+  const nuevaPassword = password?.trim();
+
+  if (!token || !nuevaPassword || nuevaPassword.length < 6) {
+    return res.status(400).json({
+      message: 'El token y una contraseña de al menos 6 caracteres son obligatorios.'
+    });
+  }
+
+  try {
+    const [rows] = await pool.query(
+      `SELECT id_usuario FROM usuarios
+       WHERE reset_token = ? AND reset_token_expira > NOW()`,
+      [token]
+    );
+
+    if (rows.length === 0) {
+      return res.status(400).json({
+        message: 'El enlace de recuperación no es válido o ha caducado.'
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(nuevaPassword, 10);
+
+    await pool.query(
+      `UPDATE usuarios
+       SET password_hash = ?, reset_token = NULL, reset_token_expira = NULL
+       WHERE id_usuario = ?`,
+      [passwordHash, rows[0].id_usuario]
+    );
+
+    return res.json({ message: 'Contraseña actualizada correctamente. Ya puedes iniciar sesión.' });
+  } catch (error) {
+    console.error('Error en restablecerPassword:', error);
+    return res.status(500).json({ message: 'Error al restablecer la contraseña.' });
+  }
+};
 
 
 
-module.exports = { register, login, getPerfil, updatePerfil};
+
+
+module.exports = { register, login, getPerfil, updatePerfil, solicitarRecuperacion, restablecerPassword};
