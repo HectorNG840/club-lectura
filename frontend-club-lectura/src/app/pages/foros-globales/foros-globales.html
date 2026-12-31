@@ -1,0 +1,101 @@
+<section class="c-foros o-container">
+  <header class="c-foros__header">
+    <h1 class="c-foros__title">Foros Globales</h1>
+    <p class="c-foros__subtitle">
+      Un espacio abierto para hablar de libros, pedir recomendaciones o charlar con toda la comunidad.
+    </p>
+  </header>
+
+  <nav class="c-foros__tabs" aria-label="Salas del foro global">
+    @for (sala of salas; track sala) {
+      <button
+        type="button"
+        class="c-foros__tab"
+        [class.c-foros__tab--active]="salaActiva() === sala"
+        (click)="cambiarSala(sala)"
+      >
+        {{ sala }}
+      </button>
+    }
+  </nav>
+
+  @if (error()) {
+    <p class="c-foros__alert" role="alert">{{ error() }}</p>
+  }
+
+  <div class="c-foros__composer">
+    @if (authService.isLoggedIn()) {
+      <input
+        type="text"
+        class="c-foros__input"
+        placeholder="Asunto o título (opcional)"
+        [ngModel]="nuevoTitulo()"
+        (ngModelChange)="nuevoTitulo.set($event)"
+      />
+      <textarea
+        rows="3"
+        class="c-foros__textarea"
+        [placeholder]="'Escribe tu mensaje en ' + salaActiva() + '...'"
+        [ngModel]="nuevoContenido()"
+        (ngModelChange)="nuevoContenido.set($event)"
+      ></textarea>
+      <div class="c-foros__composer-actions">
+        <button
+          type="button"
+          class="c-foros__submit"
+          [disabled]="!nuevoContenido().trim() || publicando()"
+          (click)="publicar()"
+        >
+          {{ publicando() ? 'Publicando...' : 'Publicar mensaje' }}
+        </button>
+      </div>
+    } @else {
+      <p class="c-foros__login-hint">
+        <a routerLink="/login">Inicia sesión</a> para publicar un mensaje en esta sala.
+      </p>
+    }
+  </div>
+
+  @if (cargando()) {
+    <p class="c-foros__empty">Cargando mensajes de {{ salaActiva() }}...</p>
+  } @else if (mensajes().length === 0) {
+    <p class="c-foros__empty">Todavía no hay mensajes en {{ salaActiva() }}. ¡Sé el primero en escribir!</p>
+  } @else {
+    <div class="c-foros__list">
+      @for (msg of mensajes(); track msg.id_mensaje) {
+        <article class="c-foros__card">
+          <div class="c-foros__card-top">
+            <div class="c-foros__author">
+              <img
+                [src]="msg.autor_avatar || '/avatars/default.png'"
+                [alt]="'Avatar de ' + msg.autor_nombre"
+                class="c-foros__avatar"
+              />
+              <div>
+                <span class="c-foros__author-name">{{ msg.autor_nombre }}</span>
+                <span class="c-foros__date">
+                  {{ msg.fecha_creacion | date:'dd/MM/yyyy HH:mm' }}
+                </span>
+              </div>
+            </div>
+
+            @if (puedeBorrar(msg)) {
+              <button
+                type="button"
+                class="c-foros__delete"
+                (click)="borrar(msg.id_mensaje)"
+              >
+                Borrar
+              </button>
+            }
+          </div>
+
+          @if (msg.titulo) {
+            <h2 class="c-foros__msg-title">{{ msg.titulo }}</h2>
+          }
+          <p class="c-foros__content">{{ msg.contenido }}</p>
+        </article>
+      }
+    </div>
+  }
+</section>

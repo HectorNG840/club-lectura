@@ -271,7 +271,8 @@ const getMensajes = async (req, res) => {
     let query = `
       SELECT m.id_mensaje, m.id_sala, m.id_usuario, m.contenido, m.es_importante,
              DATE_FORMAT(m.fecha_publicacion, "%d/%m/%Y %H:%i") AS fecha,
-             u.nombre AS autor
+             u.nombre AS autor,
+             u.avatar_url AS autor_avatar
       FROM mensajes_foro m
       JOIN Usuarios u ON m.id_usuario = u.id_usuario
       WHERE m.id_club = ?
@@ -324,7 +325,8 @@ const createMensaje = async (req, res) => {
     const [rows] = await pool.query(
       `SELECT m.id_mensaje, m.id_sala, m.id_usuario, m.contenido, m.es_importante,
               DATE_FORMAT(m.fecha_publicacion, "%d/%m/%Y %H:%i") AS fecha,
-              u.nombre AS autor
+              u.nombre AS autor,
+              u.avatar_url AS autor_avatar
        FROM mensajes_foro m
        JOIN Usuarios u ON m.id_usuario = u.id_usuario
        WHERE m.id_mensaje = ?`,

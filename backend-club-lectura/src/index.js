@@ -6,6 +6,7 @@ const authRoutes = require('./rutas/auth.routes');
 const clubesRoutes = require('./rutas/clubes.routes');
 const librosRoutes = require('./rutas/libros.routes');
 const adminRoutes = require('./rutas/admin.routes');
+const forosRoutes = require('./rutas/foros.routes');
 
 const app = express();
 
@@ -29,6 +30,8 @@ app.use('/api/clubes', clubesRoutes);
 app.use('/api/libros', librosRoutes);
 
 app.use('/api/admin', adminRoutes);
+
+app.use('/api', forosRoutes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {

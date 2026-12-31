@@ -32,6 +32,7 @@ export interface MensajeForo {
   autor: string;
   contenido: string;
   fecha: string;
+  autor_avatar?: string | null;
   es_importante?: number;
 }
 

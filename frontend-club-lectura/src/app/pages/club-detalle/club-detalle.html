@@ -529,32 +529,48 @@
                   [style.border-left]="msg.es_importante ? '4px solid var(--color-principal)' : null"
                 >
                   <header class="c-forum-item__header">
-                    <div>
-                      <strong>{{ msg.autor }}</strong>
-                      @if (msg.es_importante) {
-                        <span style="margin-left: 0.5rem; font-size: 0.8rem;">
-                          <i class="bi bi-pin-angle-fill"></i> Fijado
-                        </span>
+                    <div class="c-member-item__info">
+                      @if (msg.autor_avatar) {
+                        <img
+                          class="c-member-item__avatar"
+                          [src]="msg.autor_avatar"
+                          [alt]="'Foto de perfil de ' + msg.autor"
+                        />
+                      } @else {
+                        <div class="c-member-item__avatar c-member-item__avatar--placeholder" aria-hidden="true">
+                          {{ msg.autor.charAt(0).toUpperCase() }}
+                        </div>
                       }
+
+                      <div>
+                        <strong>{{ msg.autor }}</strong>
+                        @if (msg.es_importante) {
+                          <span style="margin-left: 0.5rem; font-size: 0.8rem;">
+                            <i class="bi bi-pin-angle-fill"></i> Fijado
+                          </span>
+                        }
+                        <div class="c-member-item__email">{{ msg.fecha }}</div>
+                      </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 0.75rem;">
-                      <span>{{ msg.fecha }}</span>
-                      @if (puedeBorrarMensaje(msg)) {
-                        <button
-                          type="button"
-                          class="c-detail__btn-outline"
-                          (click)="eliminarMensaje(msg)"
-                          title="Eliminar mensaje"
-                        >
-                          <i class="bi bi-trash"></i>
-                        </button>
-                      }
-                    </div>
+
+                    @if (puedeBorrarMensaje(msg)) {
+                      <button
+                        type="button"
+                        class="c-detail__btn-outline"
+                        (click)="eliminarMensaje(msg)"
+                        title="Eliminar mensaje"
+                        aria-label="Eliminar mensaje"
+                      >
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    }
                   </header>
+
                   <p class="c-forum-item__body">{{ msg.contenido }}</p>
                 </article>
               }
             </div>
+
           }
         } @else {
           <p class="c-empty-tab">

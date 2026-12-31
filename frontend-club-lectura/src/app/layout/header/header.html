@@ -27,15 +27,6 @@
 
       <div class="c-header__actions">
         @if (authService.currentUser(); as user) {
-          <button
-            type="button"
-            class="c-header__icon-btn"
-            aria-label="Notificaciones"
-            title="Notificaciones"
-          >
-            <i class="bi bi-bell"></i>
-          </button>
-
           <a
             routerLink="/perfil"
             routerLinkActive="is-active"
