@@ -1,0 +1,72 @@
+<section class="c-dir o-container">
+  <header class="c-dir__header">
+    <h1 class="c-dir__title">Directorio de Clubes</h1>
+    <p class="c-dir__subtitle">
+      Índice alfabético de todos los clubes activos organizados por género literario.
+    </p>
+  </header>
+
+  <div class="c-dir__controls">
+    <input
+      type="search"
+      class="c-dir__search"
+      placeholder="Buscar por club, libro o coordinador..."
+      aria-label="Buscar en el directorio de clubes"
+      [ngModel]="busqueda()"
+      (ngModelChange)="busqueda.set($event)"
+    />
+
+    <select
+      class="c-dir__select"
+      aria-label="Filtrar por género"
+      [ngModel]="generoActivo()"
+      (ngModelChange)="generoActivo.set($event)"
+    >
+      <option value="">Todos los géneros</option>
+      @for (g of generos(); track g) {
+        <option [value]="g">{{ g }}</option>
+      }
+    </select>
+  </div>
+
+  @if (error()) {
+    <p class="c-dir__alert" role="alert">{{ error() }}</p>
+  }
+
+  @if (cargando()) {
+    <p class="c-dir__empty">Cargando directorio...</p>
+  } @else if (grupos().length === 0) {
+    <p class="c-dir__empty">No se encontraron clubes con ese filtro.</p>
+  } @else {
+    <div class="c-dir__groups">
+      @for (grupo of grupos(); track grupo.genero) {
+        <section class="c-dir__group">
+          <h2 class="c-dir__group-title">
+            {{ grupo.genero }}
+            <span class="c-dir__count">{{ grupo.items.length }}</span>
+          </h2>
+
+          <ul class="c-dir__list">
+            @for (club of grupo.items; track club.id_club) {
+              <li class="c-dir__item">
+                <div class="c-dir__item-info">
+                  <a [routerLink]="['/clubes', club.id_club]" class="c-dir__name">
+                    {{ club.nombre }}
+                  </a>
+                  <span class="c-dir__meta">
+                    {{ club.libro_titulo || 'Sin libro asignado' }} ·
+                    Coordinador: {{ club.creador_nombre || '—' }} ·
+                    {{ club.total_miembros }} {{ club.total_miembros === 1 ? 'miembro' : 'miembros' }}
+                  </span>
+                </div>
+                <a [routerLink]="['/clubes', club.id_club]" class="c-dir__btn">
+                  Ver club
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+</section>
