@@ -1,8 +1,13 @@
 <header class="c-header">
   <div class="c-header__top">
     <div class="o-container c-header__top-inner">
-      <a routerLink="/" class="c-header__logo" aria-label="Inicio">
-        <span class="c-header__logo-mark">Velum</span>
+      <a routerLink="/" class="c-header__brand">
+        <img
+          src="/logo-velum.png"
+          alt="Velum"
+          class="c-header__logo"
+        />
+        <span class="c-header__brand-name">Velum</span>
       </a>
 
       <form class="c-header__search" (ngSubmit)="buscarDesdeHeader()">
