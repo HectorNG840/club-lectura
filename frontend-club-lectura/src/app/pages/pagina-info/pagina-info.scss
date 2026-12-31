@@ -1,0 +1,62 @@
+.c-info {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+
+  &__header {
+    margin-bottom: 1.5rem;
+  }
+
+  &__title {
+    margin: 0 0 0.4rem;
+    font-size: 2rem;
+    color: #0f172a;
+  }
+
+  &__subtitle {
+    margin: 0;
+    color: #475569;
+  }
+
+  &__card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 2rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  }
+
+  &__section {
+    & + & {
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    h2 {
+      margin: 0 0 0.5rem;
+      font-size: 1.15rem;
+      color: #1e3a8a;
+    }
+
+    p {
+      margin: 0;
+      line-height: 1.6;
+      color: #334155;
+    }
+  }
+
+  &__actions {
+    margin-top: 1.5rem;
+  }
+
+  &__back {
+    color: #1e40af;
+    text-decoration: none;
+    font-weight: 500;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}

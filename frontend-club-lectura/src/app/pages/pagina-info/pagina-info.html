@@ -1,0 +1,21 @@
+<section class="c-info o-container">
+  @if (contenido(); as info) {
+    <header class="c-info__header">
+      <h1 class="c-info__title">{{ info.titulo }}</h1>
+      <p class="c-info__subtitle">{{ info.subtitulo }}</p>
+    </header>
+
+    <div class="c-info__card">
+      @for (seccion of info.secciones; track seccion.titulo) {
+        <article class="c-info__section">
+          <h2>{{ seccion.titulo }}</h2>
+          <p>{{ seccion.texto }}</p>
+        </article>
+      }
+    </div>
+
+    <div class="c-info__actions">
+      <a routerLink="/" class="c-info__back">← Volver al inicio</a>
+    </div>
+  }
+</section>
